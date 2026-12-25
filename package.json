@@ -1,0 +1,26 @@
+{
+  "name": "obsidian-memoflow",
+  "version": "1.0.0",
+  "description": "MemoFlow — local-first memo stream for Obsidian, saved in plain Markdown.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc -noEmit && node esbuild.config.mjs production",
+    "test": "node tests/run.mjs && node tests/dom-smoke.mjs"
+  },
+  "keywords": [
+    "obsidian",
+    "obsidian-plugin",
+    "memo",
+    "memos",
+    "local-first"
+  ],
+  "author": "语霖",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.25.5",
+    "obsidian": "1.10.3",
+    "typescript": "^5.8.3"
+  }
+}

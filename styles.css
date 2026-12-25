@@ -1,0 +1,1601 @@
+/* MemoFlow styles — Apple Human Interface Guidelines (Clarity, Deference, Depth)
+   Signature: 语霖 · 执笔为语，心落成霖 */
+
+/* ============================================================
+   1. Design Tokens (颜色、字体、圆角、阴影、动效)
+   ============================================================ */
+.mf-root,
+.view-content.mf-root {
+  --mf-accent: #d97757;
+  --mf-accent-strong: #c85f3c;
+  --mf-accent-soft: rgba(217, 119, 87, 0.12);
+  --mf-accent-softer: rgba(217, 119, 87, 0.07);
+
+  --mf-bg: var(--background-primary);
+  --mf-card-bg: var(--background-primary);
+  --mf-surface-secondary: rgba(127, 127, 127, 0.065);
+  --mf-surface-hover: rgba(127, 127, 127, 0.11);
+  --mf-hairline: rgba(127, 127, 127, 0.16);
+  --mf-hairline-strong: rgba(127, 127, 127, 0.26);
+
+  --mf-text-primary: var(--text-normal);
+  --mf-text-secondary: var(--text-muted);
+  --mf-text-tertiary: var(--text-faint);
+
+  --mf-radius-xs: 6px;
+  --mf-radius-sm: 8px;
+  --mf-radius-md: 10px;
+  --mf-radius-lg: 14px;
+  --mf-radius-xl: 18px;
+  --mf-radius-pill: 999px;
+
+  --mf-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.03), 0 2px 8px rgba(0, 0, 0, 0.02);
+  --mf-shadow-card-hover: 0 4px 20px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --mf-shadow-float: 0 12px 40px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
+
+  --mf-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --mf-duration: 160ms;
+
+  --mf-font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Hiragino Sans GB", sans-serif;
+
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+  background: var(--mf-bg);
+  color: var(--mf-text-primary);
+  font-family: var(--mf-font-ui);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.mf-root *,
+.mf-root *::before,
+.mf-root *::after {
+  box-sizing: border-box;
+}
+
+/* Dark mode semantic adjustments */
+body.theme-dark .mf-root {
+  --mf-accent-soft: rgba(224, 134, 102, 0.18);
+  --mf-accent-softer: rgba(224, 134, 102, 0.1);
+  --mf-surface-secondary: rgba(255, 255, 255, 0.055);
+  --mf-surface-hover: rgba(255, 255, 255, 0.1);
+  --mf-hairline: rgba(255, 255, 255, 0.09);
+  --mf-hairline-strong: rgba(255, 255, 255, 0.16);
+  --mf-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --mf-shadow-card-hover: 0 6px 24px rgba(0, 0, 0, 0.32);
+}
+body.theme-dark .mf-root {
+  --mf-accent: #e08666;
+}
+
+/* Optional theme presets (preserved from settings) */
+.mf-theme-clean {
+  --mf-accent: #0a84ff;
+  --mf-accent-strong: #0066d6;
+  --mf-accent-soft: rgba(10, 132, 255, 0.12);
+  --mf-accent-softer: rgba(10, 132, 255, 0.06);
+}
+.mf-theme-paper {
+  --mf-bg: #f6f3ec;
+  --mf-card-bg: #fcfbf8;
+  --mf-accent: #b86b4b;
+  --mf-accent-soft: rgba(184, 107, 75, 0.13);
+  --mf-accent-softer: rgba(184, 107, 75, 0.07);
+}
+.mf-theme-dark-gold {
+  --mf-bg: #1b1c1e;
+  --mf-card-bg: #242528;
+  --mf-accent: #d9a441;
+  --mf-accent-soft: rgba(217, 164, 65, 0.16);
+  --mf-accent-softer: rgba(217, 164, 65, 0.09);
+}
+
+/* Tabular numbers for time, counts, metrics */
+.mf-card-time,
+.mf-card-date,
+.mf-stat-num,
+.mf-tag-pill,
+.mf-result-info,
+.mf-goal-caption,
+.mf-review-stats-line,
+.mf-batch-count {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* ============================================================
+   2. Header & Segmented Navigation (Apple 分段控制器)
+   ============================================================ */
+.mf-nav-header {
+  padding: 10px 20px 10px;
+  background: var(--mf-bg);
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--mf-hairline);
+}
+
+.mf-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 0;
+  max-width: 1080px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.mf-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.mf-brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mf-accent);
+}
+.mf-brand-icon svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.8;
+}
+.mf-brand-title {
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: -0.022em;
+  color: var(--mf-text-primary);
+  line-height: 1.2;
+}
+.mf-brand-sub {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--mf-text-tertiary);
+  margin-left: 2px;
+  letter-spacing: 0;
+}
+
+.mf-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mf-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--mf-radius-md);
+  background: var(--mf-surface-secondary);
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+.mf-tabs::-webkit-scrollbar {
+  display: none;
+}
+.mf-nav-header .mf-tabs {
+  flex: 1;
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  width: auto;
+  min-width: 0;
+}
+.mf-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 10px;
+  min-height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mf-text-secondary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  box-shadow: none;
+  white-space: nowrap;
+  transition: background var(--mf-duration) var(--mf-ease), color var(--mf-duration) var(--mf-ease), box-shadow var(--mf-duration) var(--mf-ease);
+}
+.mf-tab:hover {
+  color: var(--mf-text-primary);
+  background: rgba(127, 127, 127, 0.06);
+}
+.mf-tab.is-active {
+  background: var(--mf-card-bg);
+  color: var(--mf-text-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+.mf-tab-icon {
+  display: inline-flex;
+}
+.mf-tab-icon svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.75;
+}
+
+/* ============================================================
+   3. Layout Container (内容居中，克制留白)
+   ============================================================ */
+.mf-content-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 24px 40px;
+  scroll-behavior: smooth;
+}
+.mf-page-body {
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mf-section-title {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+  margin: 4px 0 6px;
+  color: var(--mf-text-primary);
+}
+
+/* ============================================================
+   4. Buttons & Controls (macOS 原生控件质感)
+   ============================================================ */
+.mf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 12px;
+  min-height: 30px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  border-radius: var(--mf-radius-sm);
+  border: 1px solid var(--mf-hairline);
+  background: var(--mf-card-bg);
+  color: var(--mf-text-primary);
+  cursor: pointer;
+  box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.04);
+  transition: background var(--mf-duration) var(--mf-ease), border-color var(--mf-duration) var(--mf-ease), color var(--mf-duration) var(--mf-ease), transform 100ms var(--mf-ease);
+}
+.mf-btn:active {
+  transform: scale(0.97);
+  background: var(--mf-surface-hover);
+}
+.mf-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.75;
+}
+.mf-btn:hover {
+  border-color: var(--mf-hairline-strong);
+  background: var(--mf-surface-secondary);
+  color: var(--mf-text-primary);
+}
+.mf-btn.is-active {
+  background: var(--mf-accent-soft);
+  border-color: transparent;
+  color: var(--mf-accent-strong);
+}
+body.theme-dark .mf-btn.is-active {
+  color: var(--mf-accent);
+}
+.mf-btn-subtle {
+  background: var(--mf-surface-secondary);
+  border-color: transparent;
+  box-shadow: none;
+}
+.mf-btn-icon-only {
+  padding: 5px;
+  width: 30px;
+  border-radius: var(--mf-radius-sm);
+}
+.mf-btn-cta {
+  background: var(--mf-accent);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 500;
+}
+.mf-btn-cta:hover {
+  background: var(--mf-accent-strong);
+  color: #fff;
+}
+body.theme-dark .mf-btn-cta:hover {
+  filter: brightness(1.06);
+  color: #fff;
+}
+
+.mf-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 11px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 450;
+  color: var(--mf-text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: var(--mf-radius-pill);
+  cursor: pointer;
+  box-shadow: none;
+  white-space: nowrap;
+  transition: background var(--mf-duration) var(--mf-ease), color var(--mf-duration) var(--mf-ease), transform 100ms var(--mf-ease);
+}
+.mf-chip-btn:hover {
+  background: var(--mf-surface-hover);
+  color: var(--mf-text-primary);
+}
+.mf-chip-btn:active {
+  transform: scale(0.96);
+}
+.mf-chip-btn.is-active {
+  background: var(--mf-accent-soft);
+  color: var(--mf-accent-strong);
+  font-weight: 500;
+}
+body.theme-dark .mf-chip-btn.is-active {
+  color: var(--mf-accent);
+}
+.mf-chip-btn.is-accent {
+  background: var(--mf-accent);
+  color: #fff;
+  font-weight: 500;
+}
+.mf-chip-btn.is-accent:hover {
+  background: var(--mf-accent-strong);
+  color: #fff;
+}
+
+.mf-tool-btn {
+  padding: 5px 10px;
+}
+.mf-tool-icon {
+  display: inline-flex;
+  align-items: center;
+}
+.mf-tool-icon svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.75;
+  opacity: 0.85;
+}
+
+/* Inputs, selects, search */
+.mf-input,
+.mf-select,
+.mf-number-input,
+.mf-date-input {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--mf-text-primary);
+  background: var(--mf-card-bg);
+  border: 1px solid var(--mf-hairline);
+  border-radius: var(--mf-radius-sm);
+  padding: 5px 10px;
+  min-height: 30px;
+  box-shadow: none;
+  outline: none;
+  transition: border-color var(--mf-duration) var(--mf-ease), box-shadow var(--mf-duration) var(--mf-ease);
+}
+.mf-input:focus,
+.mf-select:focus,
+.mf-date-input:focus {
+  border-color: var(--mf-accent);
+  box-shadow: 0 0 0 3px var(--mf-accent-softer);
+}
+.mf-select {
+  cursor: pointer;
+  padding-right: 26px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--mf-text-tertiary) 50%), linear-gradient(135deg, var(--mf-text-tertiary) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 50%, calc(100% - 11px) 50%;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.mf-loc-select {
+  border-color: transparent;
+  background-color: transparent;
+  background-image: none;
+  appearance: auto;
+  -webkit-appearance: auto;
+  color: var(--mf-text-secondary);
+  font-size: 12.5px;
+  max-width: 150px;
+}
+.mf-loc-select:hover {
+  color: var(--mf-text-primary);
+  background-color: var(--mf-surface-secondary);
+}
+.mf-target-input {
+  max-width: 210px;
+  font-size: 12px;
+}
+
+/* ============================================================
+   5. Editor Card (Apple Notes 风格：无内框书写面 + 悬浮主按钮)
+   ============================================================ */
+.mf-editor-card {
+  background: var(--mf-card-bg);
+  border: 1px solid var(--mf-hairline);
+  border-radius: var(--mf-radius-xl);
+  padding: 18px 20px 12px;
+  box-shadow: var(--mf-shadow-card);
+  transition: border-color var(--mf-duration) var(--mf-ease), box-shadow var(--mf-duration) var(--mf-ease);
+}
+.mf-editor-card:focus-within {
+  border-color: var(--mf-hairline-strong);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06), 0 0 0 3.5px var(--mf-accent-softer);
+}
+.mf-editor-textarea {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  resize: vertical;
+  font-family: var(--mf-font-ui);
+  font-size: 15px;
+  line-height: 1.72;
+  letter-spacing: 0.005em;
+  color: var(--mf-text-primary);
+  padding: 0 2px;
+}
+.mf-editor-textarea::placeholder {
+  color: var(--mf-text-tertiary);
+  opacity: 0.75;
+}
+.mf-editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--mf-hairline);
+}
+.mf-editor-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding-left: 8px;
+}
+.mf-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 5px 18px;
+  border-radius: var(--mf-radius-pill);
+  border: none;
+  background: var(--mf-accent);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(200, 95, 60, 0.22);
+  transition: background var(--mf-duration) var(--mf-ease), transform 100ms var(--mf-ease), opacity var(--mf-duration) var(--mf-ease);
+}
+.mf-save-btn:hover {
+  background: var(--mf-accent-strong);
+  color: #fff;
+}
+.mf-save-btn:active {
+  transform: scale(0.96);
+}
+
+/* Image previews */
+.mf-img-previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+.mf-img-preview-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 96px;
+  padding: 4px;
+  border: 1px solid var(--mf-hairline);
+  border-radius: 10px;
+  background: var(--mf-surface-secondary);
+}
+.mf-img-thumb {
+  width: 86px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 7px;
+  display: block;
+  background: var(--mf-surface-secondary);
+}
+.mf-img-missing {
+  width: 86px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: var(--mf-text-tertiary);
+}
+.mf-img-name {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--mf-text-secondary);
+  max-width: 86px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mf-img-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(60, 60, 67, 0.72);
+  color: #fff;
+  font-size: 11px;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0;
+  transition: background var(--mf-duration) var(--mf-ease), transform 100ms var(--mf-ease);
+}
+.mf-img-remove:hover {
+  background: var(--mf-accent);
+  transform: scale(1.08);
+}
+.mf-editor-textarea.mf-drag-over,
+.mf-modal-textarea.mf-drag-over {
+  outline: 2px dashed var(--mf-accent) !important;
+  outline-offset: 4px;
+  background: var(--mf-accent-softer) !important;
+}
+
+/* ============================================================
+   6. Tag Strip & Filter Bar (搜索与筛选：轻量分组)
+   ============================================================ */
+.mf-tag-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.mf-tag-strip-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mf-text-tertiary);
+  margin-right: 4px;
+}
+.mf-tag-pill {
+  padding: 4px 11px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 450;
+  border-radius: var(--mf-radius-pill);
+  border: 1px solid var(--mf-hairline);
+  background: var(--mf-card-bg);
+  color: var(--mf-text-secondary);
+  cursor: pointer;
+  box-shadow: none;
+  transition: background var(--mf-duration) var(--mf-ease), color var(--mf-duration) var(--mf-ease), border-color var(--mf-duration) var(--mf-ease), transform 100ms var(--mf-ease);
+}
+.mf-tag-pill:hover {
+  background: var(--mf-surface-secondary);
+  color: var(--mf-text-primary);
+  border-color: var(--mf-hairline-strong);
+}
+.mf-tag-pill:active {
+  transform: scale(0.96);
+}
+.mf-tag-pill.is-active {
+  background: var(--mf-accent-soft);
+  border-color: transparent;
+  color: var(--mf-accent-strong);
+  font-weight: 500;
+}
+body.theme-dark .mf-tag-pill.is-active {
+  color: var(--mf-accent);
+}
+
+.mf-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mf-search-wrap {
+  flex: 1 1 240px;
+  min-width: 200px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.mf-search-icon {
+  position: absolute;
+  left: 11px;
+  display: inline-flex;
+  color: var(--mf-text-tertiary);
+  pointer-events: none;
+}
+.mf-search-icon svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.8;
+}
+.mf-search-input {
+  width: 100%;
+  padding-left: 32px !important;
+  border-radius: var(--mf-radius-pill) !important;
+  background: var(--mf-surface-secondary) !important;
+  border: 1px solid transparent !important;
+  height: 32px;
+}
+.mf-search-input:hover {
+  background: var(--mf-surface-hover) !important;
+}
+.mf-search-input:focus {
+  background: var(--mf-card-bg) !important;
+  border-color: var(--mf-accent) !important;
+  box-shadow: 0 0 0 3px var(--mf-accent-softer) !important;
+}
+.mf-custom-dates {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mf-view-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+}
+.mf-result-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--mf-text-secondary);
+  font-weight: 450;
+}
+.mf-active-filters {
+  display: inline-flex;
+  gap: 4px;
+}
+.mf-active-tag {
+  padding: 2px 8px;
+  border-radius: var(--mf-radius-pill);
+  background: var(--mf-accent-soft);
+  color: var(--mf-accent-strong);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+body.theme-dark .mf-active-tag {
+  color: var(--mf-accent);
+}
+.mf-view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--mf-radius-sm);
+  background: var(--mf-surface-secondary);
+}
+.mf-view-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 25px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mf-text-tertiary);
+  cursor: pointer;
+  box-shadow: none;
+  transition: background var(--mf-duration) var(--mf-ease), color var(--mf-duration) var(--mf-ease);
+}
+.mf-view-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.8;
+}
+.mf-view-btn:hover {
+  color: var(--mf-text-primary);
+}
+.mf-view-btn.is-active {
+  background: var(--mf-card-bg);
+  color: var(--mf-text-primary);
+  box-shadow: 0 1px 2.5px rgba(0, 0, 0, 0.1);
+}
+
+.mf-batch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--mf-radius-md);
+  background: var(--mf-accent-softer);
+  border: 1px solid var(--mf-hairline);
+}
+.mf-batch-count {
+  font-size: 12.5px;
+  color: var(--mf-text-secondary);
+  margin-right: auto;
+}
+
+/* ============================================================
+   7. Memo Cards (纯净卡片：极细描边、柔光、悬停呼吸)
+   ============================================================ */
+.mf-memo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mf-layout-list {
+  gap: 10px;
+}
+.mf-layout-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+}
+.mf-layout-waterfall {
+  column-count: 3;
+  column-gap: 14px;
+}
+.mf-layout-waterfall .mf-card-holder {
+  break-inside: avoid;
+  margin-bottom: 14px;
+}
+.mf-layout-chat {
+  gap: 14px;
+}
+.mf-layout-chat .mf-card-holder {
+  max-width: 88%;
+}
+.mf-layout-chat .mf-card-holder:nth-child(even) {
+  align-self: flex-end;
+}
+
+.mf-card-holder {
+  position: relative;
+}
+.mf-card-holder.is-selectable {
+  cursor: pointer;
+}
+.mf-select-check {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 2;
+}
+.mf-select-check + * .mf-card,
+.is-selectable .mf-card {
+  padding-left: 44px;
+}
+
+.mf-card {
+  position: relative;
+  background: var(--mf-card-bg);
+  border: 1px solid var(--mf-hairline);
+  border-radius: var(--mf-radius-lg);
+  padding: 14px 16px 10px;
+  box-shadow: var(--mf-shadow-card);
+  transition: box-shadow var(--mf-duration) var(--mf-ease), border-color var(--mf-duration) var(--mf-ease), transform var(--mf-duration) var(--mf-ease);
+}
+.mf-layout-list .mf-card:hover,
+.mf-layout-chat .mf-card:hover,
+.mf-layout-grid .mf-card:hover,
+.mf-layout-waterfall .mf-card:hover {
+  border-color: var(--mf-hairline-strong);
+  box-shadow: var(--mf-shadow-card-hover);
+}
+.mf-card.is-pinned {
+  border-color: rgba(217, 119, 87, 0.32);
+}
+.mf-card.is-archived {
+  opacity: 0.68;
+}
+
+.mf-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.mf-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.mf-pin-badge {
+  display: inline-flex;
+  color: var(--mf-accent);
+}
+.mf-pin-badge svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+.mf-card-date {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--mf-text-secondary);
+  letter-spacing: -0.005em;
+}
+.mf-card-time {
+  font-size: 11.5px;
+  color: var(--mf-text-tertiary);
+}
+.mf-card-source {
+  font-size: 11.5px;
+  color: var(--mf-text-tertiary) !important;
+  text-decoration: none !important;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 7px;
+  border-radius: var(--mf-radius-pill);
+  background: var(--mf-surface-secondary);
+  transition: color var(--mf-duration) var(--mf-ease), background var(--mf-duration) var(--mf-ease);
+}
+.mf-card-source:hover {
+  color: var(--mf-accent) !important;
+  background: var(--mf-accent-softer);
+}
+
+.mf-card-body {
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--mf-text-primary);
+  letter-spacing: 0.003em;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.mf-card-body.is-compact {
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.mf-card-body p {
+  margin: 0 0 6px;
+}
+.mf-card-body p:last-child {
+  margin-bottom: 0;
+}
+.mf-card-body img,
+.mf-card-body .internal-embed img,
+.mf-card-body .image-embed img,
+.mf-card-image {
+  max-width: 100%;
+  max-height: 360px;
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+  object-fit: contain;
+  display: block;
+  margin: 6px 0;
+}
+.mf-card-body .internal-embed,
+.mf-card-body .image-embed {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+/* Prevent Obsidian's default internal-embed placeholder chrome from hiding images */
+.mf-card-body .internal-embed.mf-image-embed-loaded::before,
+.mf-card-body .internal-embed.mf-image-embed-loaded::after {
+  display: none !important;
+}
+.mf-card-body a {
+  color: var(--mf-accent);
+  text-decoration: none;
+}
+.mf-card-body a.tag {
+  color: var(--mf-accent);
+  background: var(--mf-accent-softer);
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 12.5px;
+}
+.mf-task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.mf-task-row input[type='checkbox'] {
+  margin: 5px 0 0;
+  accent-color: var(--mf-accent);
+}
+.mf-task-text.is-done {
+  color: var(--mf-text-tertiary);
+  text-decoration: line-through;
+}
+
+.mf-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.mf-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--mf-radius-pill);
+  font-size: 11.5px;
+  font-weight: 450;
+  color: var(--mf-accent-strong);
+  background: var(--mf-accent-softer);
+  cursor: pointer;
+  transition: background var(--mf-duration) var(--mf-ease);
+}
+.mf-tag-chip:hover {
+  background: var(--mf-accent-soft);
+}
+body.theme-dark .mf-tag-chip {
+  color: var(--mf-accent);
+}
+
+.mf-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid transparent;
+  opacity: 0.72;
+  transition: opacity var(--mf-duration) var(--mf-ease);
+}
+.mf-card:hover .mf-card-footer,
+.mf-card:focus-within .mf-card-footer {
+  opacity: 1;
+}
+.mf-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--mf-radius-xs);
+  background: transparent !important;
+  color: var(--mf-text-tertiary) !important;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 450;
+  cursor: pointer;
+  box-shadow: none !important;
+  transition: background var(--mf-duration) var(--mf-ease), color var(--mf-duration) var(--mf-ease);
+}
+.mf-icon-btn svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 1.75;
+  flex-shrink: 0;
+}
+.mf-icon-btn:hover {
+  background: var(--mf-surface-hover) !important;
+  color: var(--mf-text-primary) !important;
+}
+.mf-more-btn {
+  margin-left: auto;
+  width: 26px;
+  height: 24px;
+  padding: 0 !important;
+  justify-content: center;
+  border-radius: var(--mf-radius-xs);
+}
+.mf-more-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.mf-date-sep {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mf-text-tertiary);
+  letter-spacing: 0.01em;
+  padding: 12px 2px 2px;
+  user-select: none;
+}
+.mf-date-sep.mf-chat-sep {
+  text-align: center;
+  padding: 14px 0 4px;
+  font-weight: 500;
+}
+.mf-load-more-row {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0;
+}
+
+.mf-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 20px;
+  text-align: center;
+  color: var(--mf-text-tertiary);
+  font-size: 13.5px;
+  border: 1px dashed var(--mf-hairline);
+  border-radius: var(--mf-radius-lg);
+  background: var(--mf-surface-secondary);
+}
+.mf-empty-icon {
+  margin-bottom: 10px;
+  opacity: 0.55;
+}
+.mf-empty-icon svg {
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.5;
+}
+
+/* ============================================================
+   8. Review, Random Walk, Stats, Trash Pages
+   ============================================================ */
+.mf-review-header,
+.mf-review-controls,
+.mf-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mf-review-header h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+}
+.mf-review-stats-line {
+  font-size: 12.5px;
+  color: var(--mf-text-secondary);
+}
+.mf-review-summary-card,
+.mf-panel-card {
+  background: var(--mf-card-bg);
+  border: 1px solid var(--mf-hairline);
+  border-radius: var(--mf-radius-lg);
+  padding: 16px 18px;
+  box-shadow: var(--mf-shadow-card);
+}
+.mf-review-tags-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.mf-date-input-lg {
+  font-size: 14px;
+  padding: 7px 12px;
+}
+
+.mf-stat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.mf-stat-card {
+  background: var(--mf-card-bg);
+  border: 1px solid var(--mf-hairline);
+  border-radius: var(--mf-radius-lg);
+  padding: 16px;
+  box-shadow: var(--mf-shadow-card);
+}
+.mf-stat-num {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--mf-text-primary);
+  line-height: 1.2;
+}
+.mf-stat-label {
+  font-size: 12px;
+  color: var(--mf-text-secondary);
+  margin-top: 6px;
+}
+
+.mf-heatmap-wrap {
+  overflow-x: auto;
+  padding: 14px;
+  background: var(--mf-card-bg);
+  border: 1px solid var(--mf-hairline);
+  border-radius: var(--mf-radius-lg);
+}
+.mf-heatmap-grid {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 3px;
+}
+.mf-heatmap-cell {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.mf-heatmap-months {
+  display: flex;
+  font-size: 11px;
+  color: var(--mf-text-tertiary);
+  margin-bottom: 6px;
+}
+.mf-heatmap-month-label {
+  min-width: 40px;
+}
+
+.mf-goal-bar-wrap {
+  margin: 12px 0;
+}
+.mf-goal-track {
+  height: 7px;
+  border-radius: var(--mf-radius-pill);
+  background: var(--mf-surface-secondary);
+  overflow: hidden;
+}
+.mf-goal-fill {
+  height: 100%;
+  background: var(--mf-accent);
+  border-radius: var(--mf-radius-pill);
+  transition: width 300ms var(--mf-ease);
+}
+.mf-goal-caption {
+  font-size: 12px;
+  color: var(--mf-text-secondary);
+  margin-top: 6px;
+}
+
+.mf-trend-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 136px;
+  padding: 12px 6px 4px;
+}
+.mf-trend-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  font-size: 11px;
+  color: var(--mf-text-tertiary);
+}
+.mf-trend-bar {
+  width: 100%;
+  max-width: 28px;
+  border-radius: 6px 6px 2px 2px;
+  opacity: 0.88;
+  transition: opacity var(--mf-duration) var(--mf-ease);
+}
+.mf-trend-bar:hover {
+  opacity: 1;
+}
+
+.mf-dist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.mf-tag-rank-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.mf-tag-rank-name {
+  width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mf-text-primary);
+}
+.mf-tag-rank-bg {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--mf-radius-pill);
+  background: var(--mf-surface-secondary);
+  overflow: hidden;
+}
+.mf-tag-rank-fill {
+  height: 100%;
+  background: var(--mf-accent);
+  opacity: 0.75;
+  border-radius: var(--mf-radius-pill);
+}
+.mf-tag-rank-count {
+  font-size: 11.5px;
+  color: var(--mf-text-tertiary);
+  min-width: 28px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   9. Modals, Share Styles & Settings Intro (毛玻璃悬浮质感)
+   ============================================================ */
+.modal-container:has(.mf-modal) {
+  border-radius: var(--mf-radius-xl) !important;
+  box-shadow: var(--mf-shadow-float) !important;
+  border: 1px solid var(--mf-hairline) !important;
+  background-color: var(--background-primary) !important;
+  background: var(--background-primary) !important;
+}
+.modal-container:has(.mf-modal) .modal-bg {
+  background-color: var(--background-primary) !important;
+}
+.mf-modal {
+  font-family: var(--mf-font-ui);
+  background: var(--background-primary);
+}
+.mf-modal-edit-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 0 10px;
+}
+.mf-modal-edit-hint {
+  font-size: 12px;
+  color: var(--mf-text-tertiary);
+}
+.mf-modal-rendered {
+  min-height: 120px;
+}
+.mf-modal-rendered .internal-embed,
+.mf-modal-rendered .image-embed {
+  display: block;
+  width: 100%;
+}
+.mf-modal h3 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 0 0 14px;
+}
+.mf-modal-sub {
+  font-size: 12.5px;
+  color: var(--mf-text-secondary);
+}
+.mf-modal-editor-wrap {
+  position: relative;
+  min-height: 150px;
+  border-radius: var(--mf-radius-md);
+  border: 1px solid var(--mf-hairline);
+  background: var(--mf-surface-secondary);
+  padding: 10px 14px;
+  overflow: visible;
+}
+.mf-modal-editor-wrap.is-raw {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.mf-modal-editor-wrap.is-raw:focus-within {
+  border: none;
+  box-shadow: none;
+}
+.mf-modal-editor-wrap:focus-within {
+  border-color: var(--mf-accent);
+  box-shadow: 0 0 0 3px var(--mf-accent-softer);
+}
+.mf-modal-editor-wrap .cm-editor {
+  background: transparent !important;
+}
+.mf-modal-editor-wrap .cm-scroller {
+  overflow: visible !important;
+}
+.mf-modal-editor-wrap .cm-content {
+  font-family: var(--mf-font-ui);
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+.mf-modal-editor-wrap .cm-content .image-embed img,
+.mf-modal-editor-wrap .cm-content img:not(.cm-widgetBuffer) {
+  max-height: 300px !important;
+  max-width: 100% !important;
+  border-radius: 10px;
+  object-fit: contain;
+  margin: 6px 0;
+  display: block;
+}
+.mf-modal-textarea {
+  width: 100%;
+  min-height: 150px;
+  font-family: var(--mf-font-ui);
+  font-size: 14.5px;
+  line-height: 1.7;
+  padding: 12px 14px;
+  border-radius: var(--mf-radius-md);
+  border: 1px solid var(--mf-hairline);
+  background: var(--mf-surface-secondary);
+  color: var(--mf-text-primary);
+  resize: vertical;
+  outline: none;
+  transition: border-color var(--mf-duration) var(--mf-ease), box-shadow var(--mf-duration) var(--mf-ease);
+}
+.mf-modal-textarea:focus {
+  border-color: var(--mf-accent);
+  box-shadow: 0 0 0 3px var(--mf-accent-softer);
+  background: var(--mf-card-bg);
+}
+.mf-share-styles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.mf-share-style-btn {
+  padding: 5px 14px;
+  border-radius: var(--mf-radius-pill);
+  border: 1px solid var(--mf-hairline);
+  background: var(--mf-surface-secondary);
+  color: var(--mf-text-secondary);
+  font-family: inherit;
+  cursor: pointer;
+  font-size: 12.5px;
+  box-shadow: none;
+  transition: all var(--mf-duration) var(--mf-ease);
+}
+.mf-share-style-btn.is-active {
+  background: var(--mf-accent);
+  border-color: transparent;
+  color: #fff;
+}
+.mf-share-preview {
+  display: flex;
+  justify-content: center;
+  max-height: 60vh;
+  overflow-y: auto;
+  background: var(--mf-surface-secondary);
+  border-radius: var(--mf-radius-md);
+  padding: 14px;
+}
+.mf-share-canvas {
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: var(--mf-shadow-card-hover);
+}
+
+.mf-setting-intro {
+  font-size: 13px;
+  color: var(--mf-text-secondary);
+  background: var(--mf-surface-secondary);
+  padding: 12px 15px;
+  border-radius: var(--mf-radius-md);
+  margin-bottom: 14px;
+  line-height: 1.65;
+}
+
+/* Obsidian Menu popups polish when invoked from MemoFlow */
+.menu:has([data-mf]) {
+  border-radius: var(--mf-radius-md);
+}
+
+/* Hide Obsidian's native view header (back/forward arrows, more-options menu, redundant title)
+   for MemoFlow's own main view only. */
+.workspace-leaf-content[data-type='memoflow-main-view'] > .view-header,
+.workspace-leaf-content.memoflow-leaf > .view-header {
+  display: none !important;
+}
+
+/* Responsive */
+@media (max-width: 700px) {
+  .mf-nav-header {
+    padding: 12px 14px 10px;
+  }
+  .mf-content-wrap {
+    padding: 14px 12px 32px;
+  }
+  .mf-editor-card {
+    padding: 14px 14px 10px;
+    border-radius: var(--mf-radius-lg);
+  }
+  .mf-brand-sub {
+    display: none;
+  }
+  .mf-layout-chat .mf-card-holder {
+    max-width: 95%;
+  }
+  .mf-layout-waterfall {
+    column-count: 1;
+  }
+  .mf-icon-btn span {
+    display: none;
+  }
+  .mf-icon-btn {
+    padding: 5px;
+  }
+}
+
+/* ============================================================
+   Native Obsidian CodeMirror Inline Composer (Live Preview)
+   ============================================================ */
+.mf-native-editor-shell {
+  position: relative;
+  width: 100%;
+  min-height: 104px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 4px 0 6px;
+}
+.mf-native-editor-shell .markdown-source-view,
+.mf-native-editor-shell .cm-scroller {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+.mf-native-editor-shell .cm-editor {
+  background: transparent !important;
+  min-height: 96px;
+  font-size: 15px;
+  line-height: 1.72;
+}
+.mf-native-editor-shell .cm-editor.cm-focused {
+  outline: none !important;
+  box-shadow: none !important;
+}
+.mf-native-editor-shell .cm-scroller {
+  font-family: var(--font-text) !important;
+  line-height: 1.72 !important;
+  overflow: visible !important;
+}
+.mf-native-editor-shell .cm-content {
+  padding: 0 2px !important;
+  min-height: 96px;
+  font-size: 15px;
+  line-height: 1.72;
+  caret-color: var(--mf-accent);
+  color: var(--mf-text-primary);
+}
+.mf-native-editor-shell .cm-line {
+  padding: 0 2px !important;
+}
+/* Hide the line-number gutter and active-line glow in inline composer */
+.mf-native-editor-shell .cm-content.mf-editor-textarea { resize: none !important; overflow: visible !important; }
+.mf-native-editor-shell .cm-gutters {
+  display: none !important;
+}
+.mf-native-editor-shell .cm-activeLine {
+  background: transparent !important;
+}
+/* Inline rendered images inside CodeMirror live preview */
+.mf-native-editor-shell .cm-content .image-embed img,
+.mf-native-editor-shell .cm-content img:not(.cm-widgetBuffer) {
+  max-height: 300px !important;
+  max-width: 100% !important;
+  border-radius: 10px;
+  object-fit: contain;
+  margin: 6px 0;
+  display: inline-block;
+}
+.mf-native-placeholder-overlay {
+  display: none;
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  right: 4px;
+  font-size: 15px;
+  line-height: 1.72;
+  color: var(--mf-text-tertiary);
+  opacity: 0.78;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 1;
+}
+.mf-editor-card {
+  position: relative;
+}
+.mf-modal-rich-editor,
+.mf-modal .markdown-source-view.mod-cm6 {
+  padding: 10px 12px;
+  border-radius: var(--mf-radius-md);
+  border: 1px solid var(--mf-hairline);
+  background: var(--mf-surface-secondary);
+}
+.mf-modal .markdown-source-view.mod-cm6 .cm-editor {
+  min-height: 140px;
+}
+.mf-modal .markdown-source-view.mod-cm6 .cm-content {
+  min-height: 140px;
+}
+
+/* ============================================================
+   Text Selection & Copy Support
+   (Obsidian sets body { user-select: none } globally — restore
+   text selection on rendered memo content & inputs.)
+   ============================================================ */
+.mf-root {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.mf-card-body,
+.mf-card-body *:not(button):not(svg),
+.mf-task-text,
+.mf-card-body .markdown-rendered,
+.mf-card-body p,
+.mf-card-body li,
+.mf-card-body span,
+.mf-card-body code,
+.mf-card-body pre,
+.mf-card-body blockquote,
+.mf-card-body table,
+.mf-card-body td,
+.mf-card-body th {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  cursor: text;
+}
+/* Keep controls, chips, badges & headers non-selectable to avoid accidental UI selection */
+.mf-nav-header, .mf-nav-header *,
+.mf-editor-toolbar, .mf-editor-toolbar *,
+.mf-editor-select, .mf-editor-select *,
+.mf-card-footer, .mf-card-footer *,
+.mf-card-tags, .mf-card-tags *,
+.mf-tag-chip, .mf-tag-pill,
+.mf-card-meta, .mf-card-meta *,
+.mf-card-source,
+.mf-card-body a.tag,
+.mf-card-body a.internal-link,
+.mf-review-item-actions, .mf-review-item-actions *,
+.mf-batch-bar, .mf-batch-bar * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+.mf-card-body a.tag,
+.mf-card-body a.internal-link {
+  cursor: pointer;
+}
+/* Allow dragging out text inside inputs/textareas */
+.mf-editor-textarea,
+.mf-modal-textarea {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+}

@@ -1,0 +1,10 @@
+{
+  "id": "memoflow",
+  "name": "MemoFlow",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Local-first memo stream: capture ideas, review daily or randomly, inspect stats, all saved into plain-text Markdown notes.",
+  "author": "语霖",
+  "isDesktopOnly": false,
+  "authorUrl": "https://github.com/tinyking"
+}

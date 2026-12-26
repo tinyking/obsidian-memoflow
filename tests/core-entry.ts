@@ -1,1 +1,1 @@
-export { runCoreTests } from './core.test';
+export { runCoreTests, runHeatmapTests } from './core.test';

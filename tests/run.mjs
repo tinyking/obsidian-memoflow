@@ -32,6 +32,7 @@ await esbuild.build({
 
 const core = await import(path.join(tmpDir, 'core.cjs.mjs'));
 core.runCoreTests(rootDir);
+await core.runHeatmapTests();
 
 const integration = await import(path.join(tmpDir, 'integration.mjs'));
 await integration.runIntegrationTests(rootDir);

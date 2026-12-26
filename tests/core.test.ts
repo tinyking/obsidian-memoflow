@@ -172,3 +172,13 @@ export function runCoreTests(rootDir: string) {
 
   console.log(`\nCore tests passed: ${passed}`);
 }
+
+export async function runHeatmapTests() {
+  const { heatmapLevel } = await import('../src/ui/heatmap.ts');
+  assert.equal(heatmapLevel(0, 10), 0);
+  assert.equal(heatmapLevel(1, 10), 1);
+  assert.equal(heatmapLevel(2, 10), 2);
+  assert.equal(heatmapLevel(4, 10), 3);
+  assert.equal(heatmapLevel(10, 10), 4);
+  console.log('  ✓ 热力图 5 档色阶分级正确');
+}

@@ -654,21 +654,33 @@ body.theme-dark .mf-tag-pill.is-active {
   height: 14px;
   stroke-width: 1.8;
 }
-.mf-search-input {
+.mf-search-input,
+.mf-root input.mf-search-input {
   width: 100%;
   padding-left: 32px !important;
-  border-radius: var(--mf-radius-pill) !important;
+  border-radius: var(--mf-radius-sm) !important;
   background: var(--mf-surface-secondary) !important;
-  border: 1px solid transparent !important;
+  border: 1px solid var(--mf-hairline) !important;
+  box-shadow: none !important;
+  outline: none !important;
   height: 32px;
+  font-size: 12.5px;
+  transition: background var(--mf-duration) var(--mf-ease), border-color var(--mf-duration) var(--mf-ease), box-shadow var(--mf-duration) var(--mf-ease);
 }
 .mf-search-input:hover {
   background: var(--mf-surface-hover) !important;
+  border-color: var(--mf-hairline-strong) !important;
 }
-.mf-search-input:focus {
+.mf-search-input:focus,
+.mf-root input.mf-search-input:focus,
+.mf-root input.mf-search-input:focus-visible {
   background: var(--mf-card-bg) !important;
   border-color: var(--mf-accent) !important;
   box-shadow: 0 0 0 3px var(--mf-accent-softer) !important;
+  outline: none !important;
+}
+.mf-search-wrap:focus-within .mf-search-icon {
+  color: var(--mf-accent);
 }
 .mf-custom-dates {
   display: inline-flex;

@@ -1,6 +1,6 @@
 {
   "name": "obsidian-memoflow",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "MemoFlow — local-first memo stream for Obsidian, saved in plain Markdown.",
   "main": "main.js",
   "scripts": {

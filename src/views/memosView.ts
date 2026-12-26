@@ -522,9 +522,9 @@ export class MemoflowView extends ItemView {
     const viewSwitch = viewBar.createDiv({ cls: 'mf-view-switch' });
     const modes: { m: ViewMode; icon: string; title: string }[] = [
       { m: 'list', icon: 'list', title: '列表视图' },
-      { m: 'chat', icon: 'message-circle', title: '对话/聊天视图' },
-      { m: 'grid', icon: 'grid', title: '卡片网格视图' },
-      { m: 'waterfall', icon: 'columns-3', title: '瀑布流视图' },
+      { m: 'chat', icon: 'messages-square', title: '对话/聊天视图' },
+      { m: 'grid', icon: 'layout-grid', title: '卡片网格视图' },
+      { m: 'waterfall', icon: 'columns-2', title: '瀑布流视图' },
     ];
     for (const v of modes) {
       const b = viewSwitch.createEl('button', { cls: `mf-view-btn${this.viewMode === v.m ? ' is-active' : ''}`, title: v.title });

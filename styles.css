@@ -724,28 +724,34 @@ body.theme-dark .mf-active-tag {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 2px;
-  border-radius: var(--mf-radius-sm);
+  padding: 3px;
+  border-radius: 9px;
   background: var(--mf-surface-secondary);
 }
 .mf-view-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 25px;
+  width: 32px;
+  height: 29px;
+  padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
   color: var(--mf-text-tertiary);
   cursor: pointer;
   box-shadow: none;
   transition: background var(--mf-duration) var(--mf-ease), color var(--mf-duration) var(--mf-ease);
 }
-.mf-view-btn svg {
-  width: 14px;
-  height: 14px;
-  stroke-width: 1.8;
+.mf-view-btn svg,
+.mf-root .mf-view-btn svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2;
+}
+.mf-view-btn.is-active svg,
+.mf-root .mf-view-btn.is-active svg {
+  color: var(--mf-accent);
 }
 .mf-view-btn:hover {
   color: var(--mf-text-primary);

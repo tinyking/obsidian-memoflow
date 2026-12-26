@@ -38,6 +38,8 @@ type NativeEditorInstance = {
   cm?: {
     state: { doc: { length: number }; field?: (f: unknown, defaultVal?: unknown) => unknown };
     dispatch: (tr: unknown) => void;
+    posAtCoords?: (coords: { x: number; y: number }) => number | null;
+    focus?: () => void;
     dom?: HTMLElement;
     contentDOM?: HTMLElement;
   };
@@ -233,6 +235,54 @@ export function mountComposer(
           opts.onModEnter?.();
         }
       }, true);
+
+      // Click anywhere in the composer box (including empty space below the prompt text):
+      // place the cursor at the clicked text position, or at the end of the document for blank areas.
+      const placeCursorAtCoords = (ev: MouseEvent) => {
+        const target = ev.target as HTMLElement | null;
+        const hasClosest = !!target && typeof target.closest === 'function';
+        if (hasClosest && target!.closest('button, a, img, .image-embed')) return;
+        // If user clicked directly on an existing character inside a line, let CodeMirror handle it natively
+        const onLine = hasClosest && !!target!.closest('.cm-line');
+        try {
+          let pos: number | null = null;
+          if (cm?.posAtCoords) pos = cm.posAtCoords({ x: ev.clientX, y: ev.clientY });
+          if (pos === null && cm?.state?.doc) pos = cm.state.doc.length;
+          if (cm && typeof pos === 'number') {
+            cm.dispatch({ selection: { anchor: pos } });
+          }
+        } catch { /* fallback to focus end */ }
+        try {
+          if (cm?.contentDOM) cm.contentDOM.focus();
+          else cm?.focus?.();
+          instance?.editor?.focus?.();
+        } catch { /* ignore */ }
+        if (!onLine) ev.preventDefault();
+      };
+      wrap.addEventListener('click', placeCursorAtCoords);
+      wrap.addEventListener('mousedown', (ev: MouseEvent) => {
+        const target = ev.target as HTMLElement | null;
+        const cls = target?.classList;
+        // Only intercept clicks on blank shell/scroller areas, not on actual text lines
+        if (target === wrap || (cls && typeof cls.contains === 'function' && (cls.contains('cm-scroller') || cls.contains('markdown-source-view')))) {
+          ev.preventDefault();
+          placeCursorAtCoords(ev);
+        }
+      });
+      // Also allow clicking blank padding of the outer editor card (above/below composer, outside toolbar)
+      try {
+        const outerCard = typeof parent.closest === 'function' ? (parent.closest('.mf-editor-card') as HTMLElement | null) : null;
+        if (outerCard && typeof outerCard.addEventListener === 'function') {
+          outerCard.addEventListener('click', (ev: MouseEvent) => {
+            const target = ev.target as HTMLElement | null;
+            if (!target) return;
+            const matches = (sel: string) => typeof target.closest === 'function' && !!target.closest(sel);
+            if (matches('.mf-editor-toolbar, .mf-editor-right, button, select')) return;
+            if (matches('.mf-native-editor-shell') && matches('.cm-line')) return;
+            placeCursorAtCoords(ev);
+          });
+        }
+      } catch { /* ignore optional outer-card click delegation */ }
 
       const handle: ComposerHandle = {
         el: contentEl,

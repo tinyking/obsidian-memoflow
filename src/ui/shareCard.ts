@@ -1,5 +1,6 @@
+import type { App, TFile } from 'obsidian';
 import type { Memo, MemoflowSettings } from '../types';
-import { dateKey } from '../dateUtil';
+import { resolveImageFile } from './imageEmbed';
 
 export interface ShareCardStyle {
   id: string;
@@ -20,25 +21,145 @@ export const SHARE_STYLES: ShareCardStyle[] = [
   { id: 'sage', name: '青竹溪谷', bgTop: '#3f5f52', bgBottom: '#243d33', cardBg: '#f6f9f7', text: '#21352d', muted: '#6d857b', accent: '#3f7a62', light: true },
 ];
 
-/** Draw a quote card on HTMLCanvasElement (2x scale for crispness). */
-export function renderShareCardCanvas(memo: Memo, style: ShareCardStyle, settings: MemoflowSettings, canvas: HTMLCanvasElement): void {
+const MAX_IMAGES_ON_CARD = 4;
+const MAX_TEXT_LINES = 22;
+
+interface ParsedBody {
+  text: string;
+  imageRefs: string[];
+}
+
+/** Split out embedded markdown/wikilink images from memo body text. */
+export function splitShareBody(content: string): ParsedBody {
+  const imageRefs: string[] = [];
+  // Strip image embeds, keeping surrounding text cleanly separated
+  let text = content.replace(
+    /!\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]|!\[([^\]]*)\]\(([^)]+)\)/g,
+    (_full, wikiRef: string | undefined, _alt: string | undefined, mdRef: string | undefined) => {
+      const ref = (wikiRef || mdRef || '').trim().replace(/^<|>$/g, '');
+      if (ref) imageRefs.push(ref);
+      return '\n';
+    },
+  );
+  text = text
+    .replace(/^[xX]\]\s*/, '')
+    .replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?\|([^\]]*)\]\]/g, '$2')
+    .replace(/\[\[([^\]|#]+)\]\]/g, '$1')
+    .replace(/\[\]/g, '')
+    .split('\n')
+    .map((l) => l.replace(/[ \t]+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  // Dedup refs, keep order
+  const uniq: string[] = [];
+  for (const r of imageRefs) if (!uniq.includes(r)) uniq.push(r);
+  return { text, imageRefs: uniq };
+}
+
+function loadHtmlImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    try {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      const timer = setTimeout(() => resolve(null), 8000);
+      img.onload = () => {
+        clearTimeout(timer);
+        resolve(img.naturalWidth > 0 ? img : null);
+      };
+      img.onerror = () => {
+        clearTimeout(timer);
+        resolve(null);
+      };
+      img.src = src;
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+/** Resolve vault image references into loaded HTMLImageElement objects. */
+export async function loadShareImages(app: App, refs: string[], sourcePath: string): Promise<HTMLImageElement[]> {
+  const limited = refs.slice(0, MAX_IMAGES_ON_CARD);
+  const results = await Promise.all(
+    limited.map(async (ref) => {
+      let file: TFile | null = null;
+      // Allow direct external https/http image URLs too
+      if (/^https?:\/\//i.test(ref)) {
+        return loadHtmlImage(ref);
+      }
+      file = resolveImageFile(app, ref, sourcePath);
+      if (!file) return null;
+      const resourcePath = app.vault.getResourcePath(file);
+      if (!resourcePath) return null;
+      return loadHtmlImage(resourcePath);
+    }),
+  );
+  return results.filter((x): x is HTMLImageElement => !!x);
+}
+
+/** Draw a quote card on HTMLCanvasElement (2x scale). Resolves when all embedded images are drawn. */
+export async function renderShareCardCanvas(
+  memo: Memo,
+  style: ShareCardStyle,
+  settings: MemoflowSettings,
+  canvas: HTMLCanvasElement,
+  app?: App | null,
+): Promise<void> {
   const scale = 2;
   const width = 1080;
   const bodyFontSize = 42;
   const lineHeight = bodyFontSize * 1.62;
-  const padding = 90;
+  const cardTextWidth = width - 160 - 112; // card width minus inner left/right padding
 
-  const ctx = canvas.getContext('2d')!;
-  const maxTextWidth = width - padding * 2 - 90;
-  ctx.font = `${bodyFontSize}px "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif`;
-  const cleanText = memo.content.replace(/^[xX]\]\s*/, '').replace(/\[\[/g, '').replace(/\]\]/g, '');
-  const lines = wrapChineseLines(ctx, cleanText, maxTextWidth, 14);
-  const contentHeight = Math.min(lines.length, 22) * lineHeight;
-  const cardHeight = Math.max(640, Math.ceil(contentHeight + 360));
+  const { text: cleanText, imageRefs } = splitShareBody(memo.content);
+
+  // Pre-measure with a detached context
+  const measureCanvas = document.createElement('canvas');
+  const mctx = measureCanvas.getContext('2d')!;
+  mctx.font = `${bodyFontSize}px "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif`;
+  const lines = wrapChineseLines(mctx, cleanText, cardTextWidth, MAX_TEXT_LINES);
+
+  const images: HTMLImageElement[] = app ? await loadShareImages(app, imageRefs, memo.path) : [];
+
+  const innerX = 136; // cx(80) + 56
+  const innerW = width - innerX * 2; // 808
+  const maxImgHeight = 560;
+  const minImgHeight = 200;
+
+  // Compute laid-out image boxes
+  const imgBoxes = images.map((img) => {
+    let w = innerW;
+    let h = Math.round((img.naturalHeight / Math.max(1, img.naturalWidth)) * w);
+    if (h > maxImgHeight) {
+      h = maxImgHeight;
+    }
+    if (h < minImgHeight) {
+      h = minImgHeight;
+    }
+    if (h >= maxImgHeight) {
+      // wide enough, center-crop vertically to look balanced; portrait images use natural ratio up to cap
+      const ratio = h / w;
+      if (ratio < 0.55) {
+        // extremely wide short banner -> fill inner width
+        h = Math.max(minImgHeight, Math.round(w * 0.56));
+      } else if (ratio < 1.2) {
+        w = Math.min(innerW, Math.round(h * ratio));
+      }
+    }
+    return { img, w, h };
+  });
+
+  const textHeight = lines.length ? Math.min(lines.length, MAX_TEXT_LINES) * lineHeight : 0;
+  const imagesHeight = imgBoxes.reduce((acc, b) => acc + b.h + 24, 0);
+  const contentHeight = textHeight + (images.length ? imagesHeight + 12 : 0);
+  const minHeight = images.length ? 640 + imagesHeight : 640;
+  const cardHeight = Math.max(minHeight, Math.ceil(contentHeight + 360));
   const totalHeight = cardHeight + 200;
 
   canvas.width = width * scale;
   canvas.height = totalHeight * scale;
+  const ctx = canvas.getContext('2d')!;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
   // Background gradient
@@ -89,21 +210,50 @@ export function renderShareCardCanvas(memo: Memo, style: ShareCardStyle, setting
   const meta = memo.time ? `${memo.dateStr}  ·  ${memo.time}` : memo.dateStr;
   ctx.fillText(meta, cx + 86, cy + 95);
 
+  let cursorY = cy + 215;
+
   // Body text
   ctx.fillStyle = style.text;
   ctx.font = `${bodyFontSize}px "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif`;
-  const drawLines = lines.length > 22 ? [...lines.slice(0, 21), lines[21] + ' …'] : lines;
-  const startY = cy + 215;
+  const drawLines = lines.length > MAX_TEXT_LINES ? [...lines.slice(0, MAX_TEXT_LINES - 1), lines[MAX_TEXT_LINES - 1] + ' …'] : lines;
   drawLines.forEach((line, i) => {
-    // Highlight #tags in accent color roughly
-    ctx.fillText(line, cx + 56, startY + i * lineHeight);
+    ctx.fillText(line, innerX, cursorY + i * lineHeight);
   });
+  if (drawLines.length) {
+    cursorY += drawLines.length * lineHeight + 12;
+  }
+
+  // Embedded images
+  for (const box of imgBoxes) {
+    const drawX = innerX + Math.round((innerW - box.w) / 2);
+    ctx.save();
+    roundRect(ctx, drawX, cursorY, box.w, box.h, 16);
+    ctx.fillStyle = style.light ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.05)';
+    ctx.fill();
+    ctx.clip();
+    // cover-fit inside the box
+    const srcW = box.img.naturalWidth;
+    const srcH = box.img.naturalHeight;
+    const boxRatio = box.w / box.h;
+    const srcRatio = srcW / srcH;
+    let sx = 0, sy = 0, sw = srcW, sh = srcH;
+    if (srcRatio > boxRatio) {
+      sw = srcH * boxRatio;
+      sx = (srcW - sw) / 2;
+    } else {
+      sh = srcW / boxRatio;
+      sy = (srcH - sh) / 2;
+    }
+    ctx.drawImage(box.img, sx, sy, sw, sh, drawX, cursorY, box.w, box.h);
+    ctx.restore();
+    cursorY += box.h + 24;
+  }
 
   // Tags footer inside card
   if (memo.tags.length) {
     ctx.fillStyle = style.accent;
     ctx.font = '500 27px "PingFang SC", sans-serif';
-    ctx.fillText(memo.tags.slice(0, 5).map((t) => '#' + t).join('  '), cx + 56, cy + ch - 64);
+    ctx.fillText(memo.tags.slice(0, 5).map((t) => '#' + t).join('  '), innerX, cy + ch - 64);
   }
 
   // Brand footer below card

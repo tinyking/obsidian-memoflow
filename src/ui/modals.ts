@@ -126,11 +126,14 @@ export class ShareCardModal extends Modal {
 
     const bar = contentEl.createDiv({ cls: 'mf-share-styles' });
     const previewWrap = contentEl.createDiv({ cls: 'mf-share-preview' });
-    const renderPreview = () => {
-      previewWrap.empty();
+    let renderSeq = 0;
+    const renderPreview = async () => {
+      const seq = ++renderSeq;
       const canvas = document.createElement('canvas');
-      renderShareCardCanvas(this.memo, this.style, this.settings, canvas);
       canvas.addClass('mf-share-canvas');
+      await renderShareCardCanvas(this.memo, this.style, this.settings, canvas, this.app);
+      if (seq !== renderSeq) return; // user switched style again meanwhile
+      previewWrap.empty();
       previewWrap.appendChild(canvas);
       this.currentCanvas = canvas;
     };
@@ -141,25 +144,28 @@ export class ShareCardModal extends Modal {
         this.style = st;
         bar.querySelectorAll('.mf-share-style-btn').forEach((el) => el.removeClass('is-active'));
         btn.addClass('is-active');
-        renderPreview();
+        void renderPreview();
       });
     }
-    renderPreview();
+    void renderPreview();
 
     new Setting(contentEl)
       .addButton((b) =>
-        b.setButtonText('保存图片 (PNG)').setCta().onClick(() => {
-          if (this.currentCanvas) {
-            const name = `MemoFlow-${this.memo.dateStr}${this.memo.time ? '-' + this.memo.time.replace(':', '') : ''}`;
-            downloadCanvasPng(this.currentCanvas, name);
-            new Notice('图片已开始下载');
-          }
+        b.setButtonText('保存图片 (PNG)').setCta().onClick(async () => {
+          const canvas = document.createElement('canvas');
+          await renderShareCardCanvas(this.memo, this.style, this.settings, canvas, this.app);
+          this.currentCanvas = canvas;
+          const name = `MemoFlow-${this.memo.dateStr}${this.memo.time ? '-' + this.memo.time.replace(':', '') : ''}`;
+          downloadCanvasPng(canvas, name);
+          new Notice('图片已开始下载');
         }),
       )
       .addButton((b) =>
-        b.setButtonText('复制到剪贴板').onClick(() => {
-          if (!this.currentCanvas) return;
-          this.currentCanvas.toBlob(async (blob) => {
+        b.setButtonText('复制到剪贴板').onClick(async () => {
+          const fresh = document.createElement('canvas');
+          await renderShareCardCanvas(this.memo, this.style, this.settings, fresh, this.app);
+          this.currentCanvas = fresh;
+          fresh.toBlob(async (blob) => {
             try {
               if (!blob || !(window as any).ClipboardItem) throw new Error('unsupported');
               await navigator.clipboard.write([new (window as any).ClipboardItem({ 'image/png': blob })]);

@@ -32,15 +32,31 @@ interface ParsedBody {
 /** Split out embedded markdown/wikilink images from memo body text. */
 export function splitShareBody(content: string): ParsedBody {
   const imageRefs: string[] = [];
-  // Strip image embeds, keeping surrounding text cleanly separated
-  let text = content.replace(
-    /!\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]|!\[([^\]]*)\]\(([^)]+)\)/g,
-    (_full, wikiRef: string | undefined, _alt: string | undefined, mdRef: string | undefined) => {
-      const ref = (wikiRef || mdRef || '').trim().replace(/^<|>$/g, '');
-      if (ref) imageRefs.push(ref);
-      return '\n';
-    },
-  );
+  // Strip image embeds: drop whole line when standalone, or inline space when mid-sentence
+  const IMG_RE = /!\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]|!\[([^\]]*)\]\(([^)]+)\)/g;
+  let text = content
+    .split('\n')
+    .map((line) => {
+      const trimmed = line.trim();
+      if (IMG_RE.test(trimmed)) {
+        IMG_RE.lastIndex = 0;
+        // Standalone line containing only image embed(s)
+        const rest = trimmed.replace(/!\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]|!\[([^\]]*)\]\(([^)]+)\)/g, '').trim();
+        if (!rest) {
+          for (const m of trimmed.matchAll(/!\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]|!\[([^\]]*)\]\(([^)]+)\)/g)) {
+            const r = (m[1] || m[3] || '').trim().replace(/^<|>$/g, '');
+            if (r) imageRefs.push(r);
+          }
+          return '';
+        }
+      }
+      return line.replace(/!\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]|!\[([^\]]*)\]\(([^)]+)\)/g, (_full, wikiRef: string | undefined, _alt: string | undefined, mdRef: string | undefined) => {
+        const r = (wikiRef || mdRef || '').trim().replace(/^<|>$/g, '');
+        if (r) imageRefs.push(r);
+        return ' ';
+      });
+    })
+    .join('\n');
   text = text
     .replace(/^[xX]\]\s*/, '')
     .replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?\|([^\]]*)\]\]/g, '$2')

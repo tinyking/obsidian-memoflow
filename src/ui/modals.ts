@@ -23,12 +23,11 @@ export class EditMemoModal extends Modal {
     contentEl.createDiv({ cls: 'mf-modal-sub', text: `${memoLabel(this.memo)}（保存后立即写回原文件对应段落）` });
 
     const toolbar = contentEl.createDiv({ cls: 'mf-modal-edit-toolbar' });
-    const editRawBtn = toolbar.createEl('button', { cls: 'mf-btn mf-btn-subtle', text: '编辑原文' });
-    const hint = toolbar.createSpan({ cls: 'mf-modal-edit-hint', text: '预览模式可直接选中复制，点击「编辑原文」修改内容' });
-    void hint;
+    const toggleBtn = toolbar.createEl('button', { cls: 'mf-btn mf-btn-subtle', text: '预览' });
+    const hint = toolbar.createSpan({ cls: 'mf-modal-edit-hint', text: '直接编辑原文，Cmd/Ctrl+Enter 保存' });
 
     const editorWrap = contentEl.createDiv({ cls: 'mf-modal-editor-wrap' });
-    let mode: 'preview' | 'raw' = 'preview';
+    let mode: 'preview' | 'raw' = 'raw';
     let ta: HTMLTextAreaElement | null = null;
     let currentText = this.memo.content;
     const lifecycle = this as unknown as Component;
@@ -42,13 +41,13 @@ export class EditMemoModal extends Modal {
     };
 
     const enterRaw = () => {
-      if (mode === 'raw') return;
       mode = 'raw';
       editorWrap.empty();
       editorWrap.addClass('is-raw');
       ta = editorWrap.createEl('textarea', { cls: 'mf-modal-textarea' });
       ta.value = currentText;
-      ta.rows = 8;
+      const lineCount = currentText.split('\n').length;
+      ta.rows = Math.min(20, Math.max(6, lineCount + 1));
       ta.addEventListener('input', () => { currentText = ta!.value; });
       ta.addEventListener('keydown', (e) => {
         if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
@@ -56,23 +55,26 @@ export class EditMemoModal extends Modal {
           void doSave();
         }
       });
-      editRawBtn.setText('返回预览');
+      toggleBtn.setText('预览');
+      hint.setText('直接编辑原文，Cmd/Ctrl+Enter 保存');
       ta.focus();
+      try { ta.selectionStart = ta.selectionEnd = ta.value.length; } catch { /* ignore */ }
     };
 
     const enterPreview = () => {
       mode = 'preview';
       ta = null;
-      editRawBtn.setText('编辑原文');
+      toggleBtn.setText('编辑原文');
+      hint.setText('预览模式可直接选中复制，点击「编辑原文」继续修改');
       void renderPreview();
     };
 
-    editRawBtn.addEventListener('click', () => {
+    toggleBtn.addEventListener('click', () => {
       if (mode === 'preview') enterRaw();
       else enterPreview();
     });
 
-    void renderPreview();
+    enterRaw();
 
     contentEl.addEventListener('keydown', (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {

@@ -227,14 +227,44 @@ export function mountComposer(
       const contentEl = (cm?.contentDOM as HTMLElement) || (cm?.dom as HTMLElement) || wrap;
       if (opts.cls) contentEl.addClass(...opts.cls.split(/\s+/).filter(Boolean));
 
-      // Mod+Enter save — capture phase on wrapper so it works regardless of focus inside cm
+      // Mark this composer shell so document-level capture handler can target it safely
+      wrap.setAttribute('data-mf-composer', '1');
+
+      // Mod+Enter save — capture phase on wrapper
       wrap.addEventListener('keydown', (ev: KeyboardEvent) => {
-        if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') {
+        if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && (ev.key === 'Enter' || ev.code === 'Enter' || ev.keyCode === 13)) {
           ev.preventDefault();
           ev.stopPropagation();
+          ev.stopImmediatePropagation();
           opts.onModEnter?.();
         }
       }, true);
+
+      // Document-level capture fallback: CodeMirror / Obsidian hotkeys may intercept events
+      // before they reach our wrapper. Intercept Mod+Enter at document capture when focus is inside us.
+      const docKeyHandler = (ev: KeyboardEvent) => {
+        if (!((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey)) return;
+        if (ev.key !== 'Enter' && ev.code !== 'Enter' && ev.keyCode !== 13) return;
+        const target = ev.target as Node | null;
+        const active = document.activeElement;
+        const insideTarget = !!(target && typeof wrap.contains === 'function' && wrap.contains(target));
+        const insideActive = !!(active && typeof wrap.contains === 'function' && wrap.contains(active));
+        if (!insideTarget && !insideActive) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
+        opts.onModEnter?.();
+      };
+      document.addEventListener('keydown', docKeyHandler, true);
+
+      // Clean up document listener when composer is destroyed
+      const origDestroyWrap = wrap;
+      const origHandleDestroyCleanup = () => {
+        try { document.removeEventListener('keydown', docKeyHandler, true); } catch { /* ignore */ }
+        origDestroyWrap.remove();
+      };
+      // Store cleanup hook on the element for destroy()
+      (wrap as unknown as { _mfCleanupKey?: () => void })._mfCleanupKey = origHandleDestroyCleanup;
 
       // Click anywhere in the composer box (including empty space below the prompt text):
       // place the cursor at the clicked text position, or at the end of the document for blank areas.
@@ -326,6 +356,10 @@ export function mountComposer(
           }
         },
         destroy: () => {
+          try {
+            const cleanup = (wrap as unknown as { _mfCleanupKey?: () => void })._mfCleanupKey;
+            if (typeof cleanup === 'function') cleanup();
+          } catch { /* ignore */ }
           try {
             instance?.destroy?.();
           } catch { /* ignore */ }

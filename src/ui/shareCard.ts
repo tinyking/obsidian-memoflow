@@ -162,14 +162,21 @@ function coverSrcRect(nw: number, nh: number, w: number, h: number) {
   return { sx, sy, sw, sh };
 }
 
-function drawQrMatrix(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, fg: string): void {
+function drawQrMatrix(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number): void {
   try {
     const qr = qrcode(0, 'M');
     qr.addData(text.length > 180 ? text.slice(0, 177) + '...' : text, 'Byte');
     qr.make();
     const count = qr.getModuleCount();
-    const cell = size / count;
-    ctx.fillStyle = fg;
+    // White quiet zone backing (2 modules padding) ensures reliable scanning on dark themes too
+    const quiet = 2;
+    const cell = size / (count + quiet * 2);
+    const pad = cell * quiet;
+    ctx.save();
+    ctx.fillStyle = '#f7f5ef';
+    roundRect(ctx, x - pad - 4, y - pad - 4, size + (pad + 4) * 2, size + (pad + 4) * 2, 8);
+    ctx.fill();
+    ctx.fillStyle = '#1e1e1e';
     for (let r = 0; r < count; r++) {
       for (let c = 0; c < count; c++) {
         if (qr.isDark(r, c)) {
@@ -177,6 +184,7 @@ function drawQrMatrix(ctx: CanvasRenderingContext2D, text: string, x: number, y:
         }
       }
     }
+    ctx.restore();
   } catch {
     // Never let QR failure break card rendering
   }
@@ -386,7 +394,7 @@ export async function renderShareCardCanvas(
     const qrX = cardX + cardW - padX - qrSize;
     const qrY = footerDivY + (footerH - qrSize) / 2;
     const qrText = `「${bodyText.replace(/\s+/g, ' ').slice(0, 100)}」 —— ${authorName}`.trim();
-    drawQrMatrix(ctx, qrText || 'MemoFlow', qrX, qrY, qrSize, style.text);
+    drawQrMatrix(ctx, qrText || 'MemoFlow', qrX, qrY, qrSize);
   }
 }
 

@@ -43,6 +43,9 @@ export const DEFAULT_SETTINGS: MemoflowSettings = {
   heatmapColor: '#d97757',
   momentIconText: '随想',
   footerSignature: '语霖 · 执笔为语，心落成霖',
+  shareAuthorName: '',
+  shareAvatarPath: '',
+  shareQrEnabled: true,
 
   reviewCount: 8,
   reviewExcludeDoneTasks: true,

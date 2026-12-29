@@ -64,6 +64,9 @@ export interface MemoflowSettings {
   heatmapColor: string;
   momentIconText: string;
   footerSignature: string;
+  shareAuthorName: string;
+  shareAvatarPath: string;
+  shareQrEnabled: boolean;
 
   // Review
   reviewCount: number;

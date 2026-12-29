@@ -1,76 +1,96 @@
 import type { App, TFile } from 'obsidian';
+import qrcode from 'qrcode-generator';
 import type { Memo, MemoflowSettings } from '../types';
 import { resolveImageFile } from './imageEmbed';
 
 export interface ShareCardStyle {
   id: string;
   name: string;
-  bgTop: string;
-  bgBottom: string;
+  outerBg: string;
   cardBg: string;
   text: string;
   muted: string;
   accent: string;
+  frameLine: string;
+  divider: string;
   light: boolean;
 }
 
+/** Framed literary excerpt palettes inspired by WeRead book-note cards. */
 export const SHARE_STYLES: ShareCardStyle[] = [
-  { id: 'paper', name: '米白禅意', bgTop: '#f5efe6', bgBottom: '#e9dfd1', cardBg: '#fffdf9', text: '#2b2722', muted: '#8c8173', accent: '#c26d4b', light: true },
-  { id: 'ink', name: '墨黑金句', bgTop: '#1a1d24', bgBottom: '#2b303c', cardBg: '#232833', text: '#f3ede2', muted: '#a5abb8', accent: '#e2b86b', light: false },
-  { id: 'terracotta', name: '赤陶暖阳', bgTop: '#d97757', bgBottom: '#b95335', cardBg: '#fffaf6', text: '#2c2420', muted: '#8f7b70', accent: '#c45c3b', light: true },
-  { id: 'sage', name: '青竹溪谷', bgTop: '#3f5f52', bgBottom: '#243d33', cardBg: '#f6f9f7', text: '#21352d', muted: '#6d857b', accent: '#3f7a62', light: true },
+  { id: 'ink', name: '墨金典藏', outerBg: '#222324', cardBg: '#2e2e30', text: '#ece1c9', muted: '#a59f90', accent: '#d8b775', frameLine: 'rgba(236,225,201,0.22)', divider: 'rgba(236,225,201,0.16)', light: false },
+  { id: 'paper', name: '宣纸素白', outerBg: '#e9e2d4', cardBg: '#faf7f0', text: '#2c2924', muted: '#847a6b', accent: '#b85a3c', frameLine: 'rgba(80,66,50,0.18)', divider: 'rgba(80,66,50,0.14)', light: true },
+  { id: 'sage', name: '青黛竹影', outerBg: '#1e2e28', cardBg: '#273b33', text: '#e8efe8', muted: '#9fb5a8', accent: '#b7d3a8', frameLine: 'rgba(232,239,232,0.2)', divider: 'rgba(232,239,232,0.14)', light: false },
+  { id: 'terracotta', name: '暖陶旧信', outerBg: '#4a3228', cardBg: '#f7efe3', text: '#3a2a22', muted: '#8c7463', accent: '#b55335', frameLine: 'rgba(247,239,227,0.28)', divider: 'rgba(58,42,34,0.16)', light: true },
 ];
 
-const MAX_IMAGES_ON_CARD = 4;
-const MAX_TEXT_LINES = 22;
+const SERIF = '"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", Georgia, serif';
+const SANS = '"PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif';
 
-interface ParsedBody {
-  text: string;
+const MAX_TEXT_LINES = 16;
+const MAX_IMAGES_ON_CARD = 3;
+
+export interface ShareParts {
+  bodyText: string;
+  sourceLines: string[];
   imageRefs: string[];
 }
 
-/** Split out embedded markdown/wikilink images from memo body text. */
-export function splitShareBody(content: string): ParsedBody {
+/** Separate body prose, attribution/source lines (来源/出自/双链书目), and embedded images. */
+export function splitShareBody(content: string): ShareParts {
   const imageRefs: string[] = [];
-  // Strip image embeds: drop whole line when standalone, or inline space when mid-sentence
+  const bodyParas: string[] = [];
+  const sourceLines: string[] = [];
+
   const IMG_RE = /!\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]|!\[([^\]]*)\]\(([^)]+)\)/g;
-  let text = content
-    .split('\n')
-    .map((line) => {
-      const trimmed = line.trim();
-      if (IMG_RE.test(trimmed)) {
-        IMG_RE.lastIndex = 0;
-        // Standalone line containing only image embed(s)
-        const rest = trimmed.replace(/!\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]|!\[([^\]]*)\]\(([^)]+)\)/g, '').trim();
-        if (!rest) {
-          for (const m of trimmed.matchAll(/!\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]|!\[([^\]]*)\]\(([^)]+)\)/g)) {
-            const r = (m[1] || m[3] || '').trim().replace(/^<|>$/g, '');
-            if (r) imageRefs.push(r);
-          }
-          return '';
-        }
-      }
-      return line.replace(/!\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]|!\[([^\]]*)\]\(([^)]+)\)/g, (_full, wikiRef: string | undefined, _alt: string | undefined, mdRef: string | undefined) => {
-        const r = (wikiRef || mdRef || '').trim().replace(/^<|>$/g, '');
-        if (r) imageRefs.push(r);
-        return ' ';
-      });
-    })
-    .join('\n');
-  text = text
-    .replace(/^[xX]\]\s*/, '')
-    .replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?\|([^\]]*)\]\]/g, '$2')
-    .replace(/\[\[([^\]|#]+)\]\]/g, '$1')
-    .replace(/\[\]/g, '')
-    .split('\n')
-    .map((l) => l.replace(/[ \t]+/g, ' ').trim())
+  const collectImgs = (s: string) => {
+    for (const m of s.matchAll(IMG_RE)) {
+      const r = (m[1] || m[3] || '').trim().replace(/^<|>$/g, '');
+      if (r && !imageRefs.includes(r)) imageRefs.push(r);
+    }
+  };
+
+  for (const rawLine of content.split('\n')) {
+    const line = rawLine.trim();
+    if (!line) {
+      if (bodyParas.length && bodyParas[bodyParas.length - 1] !== '') bodyParas.push('');
+      continue;
+    }
+    collectImgs(line);
+    // Pure-image line(s) -> handled by image renderer
+    const noImg = line.replace(/!\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]|!\[([^\]]*)\]\(([^)]+)\)/g, '').trim();
+    if (!noImg) continue;
+
+    // Source / attribution lines: 来源：xxx / 来源: xxx / 出自 xxx / 摘自 xxx / —— xxx
+    const srcMatch = line.match(/^(?:来源|出自|摘自|书摘来源)\s*[:：]\s*(.+)$/);
+    if (srcMatch) {
+      sourceLines.push(cleanInlineMd(srcMatch[1]));
+      continue;
+    }
+    bodyParas.push(noImg.replace(/[ \t]+/g, ' ').trim());
+  }
+
+  // If there are wikilinks in a short source line, treat it as citation hint
+  const bodyText = bodyParas
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
+    .replace(/^[\s\n]+|[\s\n]+$/g, '');
+
+  return {
+    bodyText: cleanInlineMd(bodyText),
+    sourceLines: sourceLines.slice(0, 3),
+    imageRefs,
+  };
+}
+
+function cleanInlineMd(s: string): string {
+  return s
+    .replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?\|([^\]]*)\]\]/g, '$2')
+    .replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?\]\]/g, '$1')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
     .trim();
-  // Dedup refs, keep order
-  const uniq: string[] = [];
-  for (const r of imageRefs) if (!uniq.includes(r)) uniq.push(r);
-  return { text, imageRefs: uniq };
 }
 
 function loadHtmlImage(src: string): Promise<HTMLImageElement | null> {
@@ -94,27 +114,75 @@ function loadHtmlImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
-/** Resolve vault image references into loaded HTMLImageElement objects. */
-export async function loadShareImages(app: App, refs: string[], sourcePath: string): Promise<HTMLImageElement[]> {
-  const limited = refs.slice(0, MAX_IMAGES_ON_CARD);
+async function resolveShareImages(app: App, refs: string[], sourcePath: string): Promise<HTMLImageElement[]> {
   const results = await Promise.all(
-    limited.map(async (ref) => {
-      let file: TFile | null = null;
-      // Allow direct external https/http image URLs too
-      if (/^https?:\/\//i.test(ref)) {
-        return loadHtmlImage(ref);
-      }
-      file = resolveImageFile(app, ref, sourcePath);
+    refs.slice(0, MAX_IMAGES_ON_CARD).map(async (ref) => {
+      if (/^https?:\/\//i.test(ref)) return loadHtmlImage(ref);
+      const file: TFile | null = resolveImageFile(app, ref, sourcePath);
       if (!file) return null;
       const resourcePath = app.vault.getResourcePath(file);
-      if (!resourcePath) return null;
-      return loadHtmlImage(resourcePath);
+      return resourcePath ? loadHtmlImage(resourcePath) : null;
     }),
   );
   return results.filter((x): x is HTMLImageElement => !!x);
 }
 
-/** Draw a quote card on HTMLCanvasElement (2x scale). Resolves when all embedded images are drawn. */
+async function resolveAvatarImage(app: App | undefined, settings: MemoflowSettings): Promise<HTMLImageElement | null> {
+  const raw = (settings.shareAvatarPath || '').trim();
+  if (!raw) return null;
+  if (/^https?:\/\//i.test(raw) || raw.startsWith('data:')) {
+    return loadHtmlImage(raw);
+  }
+  if (!app) return null;
+  const file = resolveImageFile(app, raw, '');
+  if (!file) return null;
+  const res = app.vault.getResourcePath(file);
+  return res ? loadHtmlImage(res) : null;
+}
+
+function deriveAuthorName(settings: MemoflowSettings): string {
+  const custom = (settings.shareAuthorName || '').trim();
+  if (custom) return custom;
+  const seg = (settings.footerSignature || '语霖').split(/[·・|｜-]/)[0].trim();
+  return seg || '语霖';
+}
+
+/** Compute drawImage cover-fit source rect. */
+function coverSrcRect(nw: number, nh: number, w: number, h: number) {
+  const srcRatio = nw / Math.max(1, nh);
+  const boxRatio = w / Math.max(1, h);
+  let sx = 0, sy = 0, sw = nw, sh = nh;
+  if (srcRatio > boxRatio) {
+    sw = nh * boxRatio;
+    sx = (nw - sw) / 2;
+  } else {
+    sh = nw / boxRatio;
+    sy = (nh - sh) / 2;
+  }
+  return { sx, sy, sw, sh };
+}
+
+function drawQrMatrix(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, fg: string): void {
+  try {
+    const qr = qrcode(0, 'M');
+    qr.addData(text.length > 180 ? text.slice(0, 177) + '...' : text, 'Byte');
+    qr.make();
+    const count = qr.getModuleCount();
+    const cell = size / count;
+    ctx.fillStyle = fg;
+    for (let r = 0; r < count; r++) {
+      for (let c = 0; c < count; c++) {
+        if (qr.isDark(r, c)) {
+          ctx.fillRect(Math.floor(x + c * cell), Math.floor(y + r * cell), Math.ceil(cell), Math.ceil(cell));
+        }
+      }
+    }
+  } catch {
+    // Never let QR failure break card rendering
+  }
+}
+
+/** Draw a framed literary quote card on HTMLCanvasElement (2x scale). */
 export async function renderShareCardCanvas(
   memo: Memo,
   style: ShareCardStyle,
@@ -123,186 +191,277 @@ export async function renderShareCardCanvas(
   app?: App | null,
 ): Promise<void> {
   const scale = 2;
-  const width = 1080;
+  const W = 1080;
+  const outerPad = 44;
+  const frameInset = 10;
+  const cardX = 68;
+  const cardW = W - cardX * 2; // 944
+  const padX = 68;
+  const innerW = cardW - padX * 2; // 808
+  const innerLeft = cardX + padX;
+
+  const authorName = deriveAuthorName(settings);
+  const { bodyText, sourceLines, imageRefs } = splitShareBody(memo.content);
+
+  // Preload images & avatar in parallel
+  const [images, avatarImg] = await Promise.all([
+    app ? resolveShareImages(app, imageRefs, memo.path) : Promise.resolve([]),
+    resolveAvatarImage(app || undefined, settings),
+  ]);
+
+  // Measure wrapped body with CJK kinsoku (avoid leading closing punctuation on a new line)
+  const mCanvas = document.createElement('canvas');
+  const mctx = mCanvas.getContext('2d')!;
   const bodyFontSize = 42;
-  const lineHeight = bodyFontSize * 1.62;
-  const cardTextWidth = width - 160 - 112; // card width minus inner left/right padding
+  const lineHeight = Math.round(bodyFontSize * 1.88);
+  mctx.font = `500 ${bodyFontSize}px ${SERIF}`;
+  if ('letterSpacing' in mctx) (mctx as unknown as { letterSpacing: string }).letterSpacing = '1.5px';
 
-  const { text: cleanText, imageRefs } = splitShareBody(memo.content);
+  const lines = wrapLiteraryLines(mctx, bodyText || ' ', innerW, MAX_TEXT_LINES);
 
-  // Pre-measure with a detached context
-  const measureCanvas = document.createElement('canvas');
-  const mctx = measureCanvas.getContext('2d')!;
-  mctx.font = `${bodyFontSize}px "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif`;
-  const lines = wrapChineseLines(mctx, cleanText, cardTextWidth, MAX_TEXT_LINES);
+  const bodyHeight = lines.length * lineHeight;
 
-  const images: HTMLImageElement[] = app ? await loadShareImages(app, imageRefs, memo.path) : [];
-
-  const innerX = 136; // cx(80) + 56
-  const innerW = width - innerX * 2; // 808
-  const maxImgHeight = 560;
-  const minImgHeight = 200;
-
-  // Compute laid-out image boxes
+  // Image boxes layout
   const imgBoxes = images.map((img) => {
     let w = innerW;
     let h = Math.round((img.naturalHeight / Math.max(1, img.naturalWidth)) * w);
-    if (h > maxImgHeight) {
-      h = maxImgHeight;
-    }
-    if (h < minImgHeight) {
-      h = minImgHeight;
-    }
-    if (h >= maxImgHeight) {
-      // wide enough, center-crop vertically to look balanced; portrait images use natural ratio up to cap
-      const ratio = h / w;
-      if (ratio < 0.55) {
-        // extremely wide short banner -> fill inner width
-        h = Math.max(minImgHeight, Math.round(w * 0.56));
-      } else if (ratio < 1.2) {
-        w = Math.min(innerW, Math.round(h * ratio));
-      }
-    }
+    const maxH = 560;
+    if (h > maxH) h = maxH;
+    if (h < 180) h = 180;
     return { img, w, h };
   });
+  const imagesHeight = imgBoxes.reduce((acc, b) => acc + b.h + 26, 0);
 
-  const textHeight = lines.length ? Math.min(lines.length, MAX_TEXT_LINES) * lineHeight : 0;
-  const imagesHeight = imgBoxes.reduce((acc, b) => acc + b.h + 24, 0);
-  const contentHeight = textHeight + (images.length ? imagesHeight + 12 : 0);
-  const minHeight = images.length ? 640 + imagesHeight : 640;
-  const cardHeight = Math.max(minHeight, Math.ceil(contentHeight + 360));
-  const totalHeight = cardHeight + 200;
+  // Source / citation block height
+  const citations: string[] = [...sourceLines];
+  if (!citations.length && memo.tags && memo.tags.length) {
+    citations.push(memo.tags.slice(0, 4).map((t) => '#' + t).join('   '));
+  }
+  const citationFontSize = 29;
+  const citationLineHeight = 46;
+  const citationsLines: string[] = [];
+  mctx.font = `${citationFontSize}px ${SERIF}`;
+  for (const c of citations.slice(0, 3)) {
+    citationsLines.push(...wrapLiteraryLines(mctx, c, innerW, 2));
+  }
+  const citationsHeight = citationsLines.length ? citationsLines.length * citationLineHeight + 36 : 0;
 
-  canvas.width = width * scale;
-  canvas.height = totalHeight * scale;
+  // Header block & footer block heights
+  const headerH = 226;
+  const qrEnabled = settings.shareQrEnabled !== false;
+  const footerH = qrEnabled ? 196 : 124;
+
+  const topPad = 62;
+  const bottomPad = 58;
+  const contentH = bodyHeight + (images.length ? 18 + imagesHeight : 0) + citationsHeight;
+  const minCardH = qrEnabled ? 980 : 900;
+  const cardH = Math.max(minCardH, Math.ceil(headerH + topPad + contentH + bottomPad + footerH));
+  const H = cardY() + cardH + 68;
+
+  function cardY() {
+    return 72;
+  }
+  const cardTop = cardY();
+
+  canvas.width = W * scale;
+  canvas.height = H * scale;
   const ctx = canvas.getContext('2d')!;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
-  // Background gradient
-  const grad = ctx.createLinearGradient(0, 0, width, totalHeight);
-  grad.addColorStop(0, style.bgTop);
-  grad.addColorStop(1, style.bgBottom);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, width, totalHeight);
+  // 1. Outer matte background
+  ctx.fillStyle = style.outerBg;
+  ctx.fillRect(0, 0, W, H);
 
-  // Decorative soft circles
-  ctx.save();
-  ctx.globalAlpha = style.light ? 0.12 : 0.15;
-  ctx.fillStyle = style.accent;
-  ctx.beginPath();
-  ctx.arc(width - 60, 80, 220, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(40, totalHeight - 60, 180, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  // 2. Double hairline mounting frame (classic print framing)
+  ctx.strokeStyle = style.frameLine;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(outerPad, outerPad, W - outerPad * 2, H - outerPad * 2);
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(outerPad + frameInset, outerPad + frameInset, W - (outerPad + frameInset) * 2, H - (outerPad + frameInset) * 2);
 
-  // Main card shadow & rounded rect
-  const cx = 80, cy = 90, cw = width - 160, ch = cardHeight;
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.14)';
-  ctx.shadowBlur = 40;
-  ctx.shadowOffsetY = 16;
-  roundRect(ctx, cx, cy, cw, ch, 32);
+  // 3. Inner paper / panel
   ctx.fillStyle = style.cardBg;
+  ctx.fillRect(cardX, cardTop, cardW, cardH);
+
+  // 4. Header: avatar + name + date
+  const avSize = 112;
+  const avX = innerLeft;
+  const avY = cardTop + 54;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(avX + avSize / 2, avY + avSize / 2, avSize / 2, 0, Math.PI * 2);
+  ctx.closePath();
+  ctx.fillStyle = style.accent;
   ctx.fill();
+  ctx.clip();
+  if (avatarImg) {
+    const r = coverSrcRect(avatarImg.naturalWidth, avatarImg.naturalHeight, avSize, avSize);
+    ctx.drawImage(avatarImg, r.sx, r.sy, r.sw, r.sh, avX, avY, avSize, avSize);
+  } else {
+    // Monogram seal with first character of author name
+    ctx.fillStyle = style.light ? '#ffffff' : style.cardBg;
+    ctx.font = `600 56px ${SERIF}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText((authorName[0] || '语'), avX + avSize / 2, avY + avSize / 2 + 4);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
   ctx.restore();
 
-  // Accent bar
-  ctx.fillStyle = style.accent;
-  roundRect(ctx, cx + 56, cy + 68, 10, 76, 5);
-  ctx.fill();
-
-  // Quote mark
-  ctx.fillStyle = style.accent;
-  ctx.globalAlpha = 0.18;
-  ctx.font = 'bold 140px Georgia, "Songti SC", serif';
-  ctx.fillText('“', cx + cw - 180, cy + 150);
-  ctx.globalAlpha = 1;
-
-  // Meta header
-  ctx.fillStyle = style.muted;
-  ctx.font = '500 28px "PingFang SC", sans-serif';
-  const meta = memo.time ? `${memo.dateStr}  ·  ${memo.time}` : memo.dateStr;
-  ctx.fillText(meta, cx + 86, cy + 95);
-
-  let cursorY = cy + 215;
-
-  // Body text
+  const nameX = avX + avSize + 32;
   ctx.fillStyle = style.text;
-  ctx.font = `${bodyFontSize}px "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif`;
-  const drawLines = lines.length > MAX_TEXT_LINES ? [...lines.slice(0, MAX_TEXT_LINES - 1), lines[MAX_TEXT_LINES - 1] + ' …'] : lines;
-  drawLines.forEach((line, i) => {
-    ctx.fillText(line, innerX, cursorY + i * lineHeight);
-  });
-  if (drawLines.length) {
-    cursorY += drawLines.length * lineHeight + 12;
+  ctx.font = `700 44px ${SERIF}`;
+  ctx.fillText(authorName, nameX, avY + 48);
+
+  ctx.fillStyle = style.muted;
+  ctx.font = `400 29px ${SERIF}`;
+  const dateLabel = memo.dateStr ? memo.dateStr.replace(/-/g, '/') : '';
+  const meta = dateLabel ? `摘录于 ${dateLabel}` : '摘录于 MemoFlow';
+  ctx.fillText(meta, nameX, avY + 102);
+
+  // Header divider line
+  const headerDivY = cardTop + headerH - 4;
+  drawLine(ctx, cardX, headerDivY, cardX + cardW, headerDivY, style.divider, 1.5);
+
+  // 5. Body prose in serif
+  let y = headerDivY + topPad + bodyFontSize;
+  ctx.fillStyle = style.text;
+  ctx.font = `500 ${bodyFontSize}px ${SERIF}`;
+  if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = '1.5px';
+  for (const line of lines) {
+    if (line) ctx.fillText(line, innerLeft, y);
+    y += lineHeight;
   }
+  if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = '0px';
 
   // Embedded images
+  if (imgBoxes.length) y += 18;
   for (const box of imgBoxes) {
-    const drawX = innerX + Math.round((innerW - box.w) / 2);
+    const drawX = innerLeft + Math.round((innerW - box.w) / 2);
     ctx.save();
-    roundRect(ctx, drawX, cursorY, box.w, box.h, 16);
-    ctx.fillStyle = style.light ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.05)';
+    roundRect(ctx, drawX, y - bodyFontSize + 12, box.w, box.h, 8);
+    ctx.fillStyle = style.outerBg;
     ctx.fill();
     ctx.clip();
-    // cover-fit inside the box
-    const srcW = box.img.naturalWidth;
-    const srcH = box.img.naturalHeight;
-    const boxRatio = box.w / box.h;
-    const srcRatio = srcW / srcH;
-    let sx = 0, sy = 0, sw = srcW, sh = srcH;
-    if (srcRatio > boxRatio) {
-      sw = srcH * boxRatio;
-      sx = (srcW - sw) / 2;
-    } else {
-      sh = srcW / boxRatio;
-      sy = (srcH - sh) / 2;
-    }
-    ctx.drawImage(box.img, sx, sy, sw, sh, drawX, cursorY, box.w, box.h);
+    const r = coverSrcRect(box.img.naturalWidth, box.img.naturalHeight, box.w, box.h);
+    ctx.drawImage(box.img, r.sx, r.sy, r.sw, r.sh, drawX, y - bodyFontSize + 12, box.w, box.h);
     ctx.restore();
-    cursorY += box.h + 24;
+    // subtle border around image
+    ctx.save();
+    ctx.strokeStyle = style.divider;
+    ctx.lineWidth = 1.2;
+    roundRect(ctx, drawX, y - bodyFontSize + 12, box.w, box.h, 8);
+    ctx.stroke();
+    ctx.restore();
+    y += box.h + 26;
   }
 
-  // Tags footer inside card
-  if (memo.tags.length) {
-    ctx.fillStyle = style.accent;
-    ctx.font = '500 27px "PingFang SC", sans-serif';
-    ctx.fillText(memo.tags.slice(0, 5).map((t) => '#' + t).join('  '), innerX, cy + ch - 64);
+  // 6. Source / citation lines (muted serif, smaller)
+  if (citationsLines.length) {
+    y += 26;
+    ctx.fillStyle = style.muted;
+    ctx.font = `400 ${citationFontSize}px ${SERIF}`;
+    for (const cl of citationsLines) {
+      ctx.fillText(cl, innerLeft, y);
+      y += citationLineHeight;
+    }
   }
 
-  // Brand footer below card
-  ctx.fillStyle = style.light ? style.text : '#f3ede2';
-  ctx.font = '600 28px "PingFang SC", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(settings.footerSignature || '语霖 · 执笔为语，心落成霖', width / 2, totalHeight - 68);
-  ctx.textAlign = 'left';
+  // 7. Footer: divider + brand left + QR right
+  const footerDivY = cardTop + cardH - footerH;
+  drawLine(ctx, cardX, footerDivY, cardX + cardW, footerDivY, style.divider, 1.5);
+
+  ctx.fillStyle = style.muted;
+  ctx.font = `500 30px ${SANS}`;
+  const brandLabel = 'MemoFlow · 随想';
+  ctx.fillText(brandLabel, innerLeft, footerDivY + 84);
+
+  ctx.font = `400 22px ${SERIF}`;
+  const sig = settings.footerSignature || '执笔为语，心落成霖';
+  ctx.fillText(sig, innerLeft, footerDivY + 126);
+
+  if (qrEnabled) {
+    const qrSize = 132;
+    const qrX = cardX + cardW - padX - qrSize;
+    const qrY = footerDivY + (footerH - qrSize) / 2;
+    const qrText = `「${bodyText.replace(/\s+/g, ' ').slice(0, 100)}」 —— ${authorName}`.trim();
+    drawQrMatrix(ctx, qrText || 'MemoFlow', qrX, qrY, qrSize, style.text);
+  }
 }
 
-function wrapChineseLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
+/** Greedy CJK/English line wrapping with basic kinsoku (no leading closing punctuation). */
+export function wrapLiteraryLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
   const out: string[] = [];
   const paragraphs = text.split('\n');
-  for (const para of paragraphs) {
-    if (!para.trim()) {
-      out.push('');
+  const closePunct = '，。；：？！、）】》」』,.!?;:)\]}%"\'’';
+  const openPunct = '（【《「『([{"\'‘';
+
+  for (let p = 0; p < paragraphs.length; p++) {
+    const para = paragraphs[p].trim();
+    if (!para) {
+      // collapse multiple blank lines into small half-break
+      if (out.length && out[out.length - 1] !== '') out.push('');
       continue;
     }
     let line = '';
-    for (const ch of para) {
+    let i = 0;
+    while (i < para.length) {
+      const ch = para[i];
+      // attach opening quote/bracket to following char so it isn't orphaned at line end
+      const nextCh = i + 1 < para.length ? para[i + 1] : '';
       const test = line + ch;
-      if (ctx.measureText(test).width > maxWidth && line) {
-        out.push(line);
-        line = ch;
-        if (out.length >= maxLines) return out;
+      if (line && ctx.measureText(test).width > maxWidth) {
+        // Kinsoku: if current ch is closing punctuation, keep it on this line
+        if (closePunct.includes(ch)) {
+          out.push(test);
+          line = '';
+          i++;
+          if (out.length >= maxLines) return finalizeTruncated(out, maxLines);
+          continue;
+        }
+        // Kinsoku: if last char of line is opening bracket, move it down to next line
+        if (openPunct.includes(line[line.length - 1]) && line.length > 1) {
+          const moved = line[line.length - 1];
+          out.push(line.slice(0, -1));
+          line = moved + ch + (nextCh && openPunct.includes(ch) ? nextCh : '');
+          i += nextCh && openPunct.includes(ch) ? 2 : 1;
+        } else {
+          out.push(line);
+          line = ch;
+          i++;
+        }
+        if (out.length >= maxLines) return finalizeTruncated(out, maxLines);
       } else {
-        line = test;
+        line += ch;
+        i++;
       }
     }
     if (line) out.push(line);
-    if (out.length >= maxLines) return out;
+    if (out.length >= maxLines) return finalizeTruncated(out, maxLines);
   }
-  return out;
+  return out.filter((l, idx) => !(l === '' && idx === out.length - 1)).slice(0, maxLines);
+}
+
+function finalizeTruncated(lines: string[], maxLines: number): string[] {
+  const sliced = lines.slice(0, maxLines);
+  if (sliced.length) {
+    let last = sliced[sliced.length - 1].replace(/[…\s]+$/, '');
+    while (last.length > 4 && last.endsWith('…')) last = last.slice(0, -1);
+    sliced[sliced.length - 1] = last + '…';
+  }
+  return sliced;
+}
+
+function drawLine(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, color: string, width: number): void {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {

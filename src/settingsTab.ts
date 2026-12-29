@@ -210,10 +210,34 @@ export class MemoflowSettingTab extends PluginSettingTab {
       }));
 
     new Setting(containerEl)
+      .setName('分享卡片昵称')
+      .setDesc('分享卡顶部显示的名字（留空则取下方落款的第一段，如「语霖」）')
+      .addText((t) => t.setValue(s.shareAuthorName || '').onChange(async (v) => {
+        s.shareAuthorName = v;
+        await this.plugin.saveSettings();
+      }));
+
+    new Setting(containerEl)
+      .setName('分享卡片头像')
+      .setDesc('知识库内图片路径（如 avatars/me.png）或网络图片 URL，留空则显示昵称首字印章')
+      .addText((t) => t.setValue(s.shareAvatarPath || '').onChange(async (v) => {
+        s.shareAvatarPath = v;
+        await this.plugin.saveSettings();
+      }));
+
+    new Setting(containerEl)
       .setName('分享卡片落款')
       .setDesc('生成分享图片时底部显示的署名')
       .addText((t) => t.setValue(s.footerSignature).onChange(async (v) => {
         s.footerSignature = v;
+        await this.plugin.saveSettings();
+      }));
+
+    new Setting(containerEl)
+      .setName('分享卡片显示二维码')
+      .setDesc('右下角绘制二维码，扫码可查看摘录内容（不暴露本地库路径）')
+      .addToggle((t) => t.setValue(s.shareQrEnabled !== false).onChange(async (v) => {
+        s.shareQrEnabled = v;
         await this.plugin.saveSettings();
       }));
 

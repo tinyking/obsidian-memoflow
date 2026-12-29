@@ -182,12 +182,13 @@ export async function runHeatmapTests() {
   assert.equal(heatmapLevel(4, 10), 3);
   assert.equal(heatmapLevel(10, 10), 4);
   console.log('  ✓ 热力图 5 档色阶分级正确');
-  const sp = splitShareBody('![[Pasted image 20261228103238.png]]\n接下来我要清理一下文件夹 #work');
+  const sp = splitShareBody('![[Pasted image 20261228103238.png]]\n接下来我要清理一下文件夹 #work\n来源：纳瓦尔宝典');
   assert.deepEqual(sp.imageRefs, ['Pasted image 20261228103238.png']);
-  assert.ok(!sp.text.includes('Pasted image') && !sp.text.includes('!'), 'image markup removed from text: ' + sp.text);
-  assert.ok(sp.text.includes('接下来我要清理一下文件夹'));
+  assert.ok(!sp.bodyText.includes('Pasted image') && !sp.bodyText.includes('!'), 'image markup removed from text: ' + sp.bodyText);
+  assert.ok(sp.bodyText.includes('接下来我要清理一下文件夹'));
+  assert.deepEqual(sp.sourceLines, ['纳瓦尔宝典']);
   const sp2 = splitShareBody('看图 ![alt](https://example.com/a.png) 说明');
   assert.deepEqual(sp2.imageRefs, ['https://example.com/a.png']);
-  assert.equal(sp2.text, '看图 说明');
+  assert.equal(sp2.bodyText, '看图 说明');
   console.log('  ✓ 分享卡片正确拆分内嵌图片引用与正文文本');
 }

@@ -67,6 +67,8 @@ export interface MemoflowSettings {
   shareAuthorName: string;
   shareAvatarPath: string;
   shareQrEnabled: boolean;
+  shareQrImagePath: string;
+  shareQrCaption: string;
 
   // Review
   reviewCount: number;

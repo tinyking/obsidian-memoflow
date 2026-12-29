@@ -235,9 +235,25 @@ export class MemoflowSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('分享卡片显示二维码')
-      .setDesc('右下角绘制二维码，扫码可查看摘录内容（不暴露本地库路径）')
+      .setDesc('右下角显示二维码，开启后使用下方配置的二维码图片')
       .addToggle((t) => t.setValue(s.shareQrEnabled !== false).onChange(async (v) => {
         s.shareQrEnabled = v;
+        await this.plugin.saveSettings();
+      }));
+
+    new Setting(containerEl)
+      .setName('分享卡片二维码图片')
+      .setDesc('知识库内二维码图片路径（如 90 Engineering/Attachments/images/xxx.jpg），填了就原样绘制这张图；留空则根据正文生成文本二维码')
+      .addText((t) => t.setValue(s.shareQrImagePath || '').setPlaceholder('知识库内二维码图片路径，留空则生成文本二维码').onChange(async (v: string) => {
+        s.shareQrImagePath = v;
+        await this.plugin.saveSettings();
+      }));
+
+    new Setting(containerEl)
+      .setName('二维码上方引导文案')
+      .setDesc('自定义二维码图片旁/上方的小字提示（仅在使用自定义二维码图片时显示）')
+      .addText((t) => t.setValue(s.shareQrCaption || '').onChange(async (v) => {
+        s.shareQrCaption = v;
         await this.plugin.saveSettings();
       }));
 

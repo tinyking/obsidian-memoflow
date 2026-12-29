@@ -127,14 +127,17 @@ async function resolveShareImages(app: App, refs: string[], sourcePath: string):
   return results.filter((x): x is HTMLImageElement => !!x);
 }
 
-async function resolveAvatarImage(app: App | undefined, settings: MemoflowSettings): Promise<HTMLImageElement | null> {
-  const raw = (settings.shareAvatarPath || '').trim();
+async function resolveVaultOrUrlImage(app: App | undefined, rawPath: string | undefined): Promise<HTMLImageElement | null> {
+  const raw = (rawPath || '').trim();
   if (!raw) return null;
   if (/^https?:\/\//i.test(raw) || raw.startsWith('data:')) {
     return loadHtmlImage(raw);
   }
   if (!app) return null;
-  const file = resolveImageFile(app, raw, '');
+  // Try exact vault path first (for jpg/png), then fuzzy link resolution
+  const byExact = app.vault.getAbstractFileByPath(raw.replace(/^\/+/, ''));
+  let file: TFile | null = byExact && 'extension' in byExact ? (byExact as TFile) : null;
+  if (!file) file = resolveImageFile(app, raw, '');
   if (!file) return null;
   const res = app.vault.getResourcePath(file);
   return res ? loadHtmlImage(res) : null;
@@ -211,10 +214,12 @@ export async function renderShareCardCanvas(
   const authorName = deriveAuthorName(settings);
   const { bodyText, sourceLines, imageRefs } = splitShareBody(memo.content);
 
-  // Preload images & avatar in parallel
-  const [images, avatarImg] = await Promise.all([
+  // Preload images, avatar & custom QR image in parallel
+  const qrEnabled = settings.shareQrEnabled !== false;
+  const [images, avatarImg, customQrImg] = await Promise.all([
     app ? resolveShareImages(app, imageRefs, memo.path) : Promise.resolve([]),
-    resolveAvatarImage(app || undefined, settings),
+    resolveVaultOrUrlImage(app || undefined, settings.shareAvatarPath),
+    qrEnabled ? resolveVaultOrUrlImage(app || undefined, settings.shareQrImagePath) : Promise.resolve(null),
   ]);
 
   // Measure wrapped body with CJK kinsoku (avoid leading closing punctuation on a new line)
@@ -256,8 +261,7 @@ export async function renderShareCardCanvas(
 
   // Header block & footer block heights
   const headerH = 226;
-  const qrEnabled = settings.shareQrEnabled !== false;
-  const footerH = qrEnabled ? 196 : 124;
+  const footerH = qrEnabled ? 204 : 124;
 
   const topPad = 62;
   const bottomPad = 58;
@@ -325,7 +329,8 @@ export async function renderShareCardCanvas(
   ctx.fillStyle = style.muted;
   ctx.font = `400 29px ${SERIF}`;
   const dateLabel = memo.dateStr ? memo.dateStr.replace(/-/g, '/') : '';
-  const meta = dateLabel ? `摘录于 ${dateLabel}` : '摘录于 MemoFlow';
+  const timeLabel = memo.time ? memo.time.slice(0, 5) : '';
+  const meta = [dateLabel, timeLabel].filter(Boolean).join(' · ') || 'MemoFlow';
   ctx.fillText(meta, nameX, avY + 102);
 
   // Header divider line
@@ -385,16 +390,42 @@ export async function renderShareCardCanvas(
   const brandLabel = 'MemoFlow · 随想';
   ctx.fillText(brandLabel, innerLeft, footerDivY + 84);
 
-  ctx.font = `400 22px ${SERIF}`;
+  ctx.font = `400 23px ${SERIF}`;
   const sig = settings.footerSignature || '执笔为语，心落成霖';
   ctx.fillText(sig, innerLeft, footerDivY + 126);
 
+  const qrCaption = (settings.shareQrCaption || '').trim();
+  if (qrCaption && customQrImg) {
+    ctx.font = `400 22px ${SERIF}`;
+    ctx.fillText(qrCaption, innerLeft, footerDivY + 168);
+  }
+
   if (qrEnabled) {
-    const qrSize = 132;
-    const qrX = cardX + cardW - padX - qrSize;
-    const qrY = footerDivY + (footerH - qrSize) / 2;
-    const qrText = `「${bodyText.replace(/\s+/g, ' ').slice(0, 100)}」 —— ${authorName}`.trim();
-    drawQrMatrix(ctx, qrText || 'MemoFlow', qrX, qrY, qrSize);
+    if (customQrImg) {
+      // Draw the uploaded QR image as-is (square box, contained) so center logo stays untouched
+      const boxSize = 146;
+      const boxX = cardX + cardW - padX - boxSize;
+      const boxY = footerDivY + (footerH - boxSize) / 2 - 6;
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, boxX, boxY, boxSize, boxSize, 10);
+      ctx.fill();
+      ctx.strokeStyle = style.divider;
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, boxX, boxY, boxSize, boxSize, 10);
+      ctx.stroke();
+      ctx.beginPath();
+      roundRect(ctx, boxX + 3, boxY + 3, boxSize - 6, boxSize - 6, 8);
+      ctx.clip();
+      ctx.drawImage(customQrImg, boxX + 3, boxY + 3, boxSize - 6, boxSize - 6);
+      ctx.restore();
+    } else {
+      const qrSize = 126;
+      const qrX = cardX + cardW - padX - qrSize;
+      const qrY = footerDivY + (footerH - qrSize) / 2 - 4;
+      const qrText = `「${bodyText.replace(/\s+/g, ' ').slice(0, 100)}」 —— ${authorName}`.trim();
+      drawQrMatrix(ctx, qrText || 'MemoFlow', qrX, qrY, qrSize);
+    }
   }
 }
 

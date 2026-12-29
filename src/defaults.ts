@@ -46,6 +46,8 @@ export const DEFAULT_SETTINGS: MemoflowSettings = {
   shareAuthorName: '',
   shareAvatarPath: '',
   shareQrEnabled: true,
+  shareQrImagePath: '',
+  shareQrCaption: '扫码关注公众号',
 
   reviewCount: 8,
   reviewExcludeDoneTasks: true,

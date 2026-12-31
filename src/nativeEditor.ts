@@ -35,6 +35,7 @@ export interface ComposerHandle {
 type NativeEditorInstance = {
   get: () => string;
   set: (v: string, focus?: boolean) => void;
+  editorSuggest?: unknown;
   editor?: {
     replaceSelection: (text: string) => void;
     focus?: () => void;
@@ -179,6 +180,25 @@ export function mountComposer(
       };
 
       instance = new ComposerEditor(app, staging, owner);
+
+      // Isolate this MemoFlow composer instance from Obsidian's global editorSuggest
+      // (native `[[` link popup, slash-command suggest, third-party EditorSuggest popups).
+      // We ONLY replace the instance field on this composer — app.workspace.editorSuggest
+      // and other plugins (Thino, main note editor, etc.) remain completely untouched.
+      try {
+        const noopSuggest = {
+          trigger: () => {},
+          close: () => {},
+          reposition: () => {},
+          setCurrentSuggest: () => {},
+          isShowingSuggestion: () => false,
+          addSuggest: () => {},
+          removeSuggest: () => {},
+          suggests: [],
+          currentSuggest: null,
+        };
+        instance.editorSuggest = noopSuggest;
+      } catch { /* ignore if internal shape changes */ }
       let attachedViaHost = false;
       const hostComp = host as unknown as { addChild?: (c: unknown) => unknown; removeChild?: (c: unknown) => void };
       if (typeof hostComp.addChild === 'function') {

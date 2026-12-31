@@ -199,6 +199,30 @@ export function attachLinkSuggest(app: App, composer: ComposerHandle, opts?: { a
       });
     }
     positionMenu();
+    suppressForeignSuggestPopups();
+  };
+
+  /** Hide Thino / other global editor extensions' suggestion popups inside MemoFlow composer only. */
+  const suppressForeignSuggestPopups = () => {
+    try {
+      const wrap = composer.el.closest('.mf-native-editor-shell') || composer.el.parentElement;
+      const scopes: (Element | Document)[] = [];
+      if (wrap) scopes.push(wrap);
+      // CodeMirror tooltips may be appended to document.body or workspace container
+      scopes.push(document.body);
+      for (const scope of scopes) {
+        const cmTips = scope.querySelectorAll<HTMLElement>('.cm-tooltip-autocomplete, .cm-tooltip');
+        cmTips.forEach((el) => {
+          if (menuEl && (el === menuEl || el.contains(menuEl) || menuEl.contains(el))) return;
+          // Only suppress tooltips belonging to this composer OR foreign suggestion lists
+          const belongsHere = wrap ? wrap.contains(el) || el.closest('.mf-root') != null || el.closest('.mf-modal') != null : false;
+          if (belongsHere) {
+            el.style.display = 'none';
+            el.setAttribute('data-mf-suppressed', '1');
+          }
+        });
+      }
+    } catch { /* ignore */ }
   };
 
   const updateActiveHighlight = () => {
@@ -218,6 +242,11 @@ export function attachLinkSuggest(app: App, composer: ComposerHandle, opts?: { a
       const cur = composer.getCursorOffset();
       const q = findWikiLinkQuery(val, cur);
       if (!q) {
+        // Restore any previously suppressed editor tooltips once user leaves [[ ... context
+        document.querySelectorAll<HTMLElement>('[data-mf-suppressed="1"]').forEach((el) => {
+          el.style.display = '';
+          el.removeAttribute('data-mf-suppressed');
+        });
         close();
         return;
       }
@@ -315,12 +344,29 @@ export function attachLinkSuggest(app: App, composer: ComposerHandle, opts?: { a
   }
   const timer: unknown = rawTimer;
 
+  // Suppress CodeMirror autocomplete tooltips immediately as soon as they appear inside this composer
+  let observer: MutationObserver | null = null;
+  try {
+    if (typeof MutationObserver !== 'undefined') {
+      const rootToWatch = composer.el.closest('.mf-native-editor-shell') || composer.el;
+      observer = new MutationObserver(() => {
+        if (menuEl) suppressForeignSuggestPopups();
+      });
+      observer.observe(rootToWatch, { childList: true, subtree: true });
+    }
+  } catch { observer = null; }
+
   return {
     refresh,
     close,
     isOpen: () => !!menuEl,
     destroy: () => {
-      if (timer !== null) clearInterval(timer);
+      if (observer) { try { observer.disconnect(); } catch { /* ignore */ } }
+      document.querySelectorAll<HTMLElement>('[data-mf-suppressed="1"]').forEach((el) => {
+        el.style.display = '';
+        el.removeAttribute('data-mf-suppressed');
+      });
+      if (timer !== null) (globalThis as unknown as { clearInterval: (t: unknown) => void }).clearInterval(timer);
       composer.el.removeEventListener('input', onInput);
       document.removeEventListener('keydown', onKeyDownCapture, true);
       document.removeEventListener('mousedown', onDocClick, true);

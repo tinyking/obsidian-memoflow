@@ -373,7 +373,13 @@ export class MemoflowView extends ItemView {
       b.addEventListener('click', fn);
     };
     mkTool('hash', '标签', '插入标签 #', () => insertSnippet(' #'));
-    mkTool('link-2', '双链', '插入双链 [[ ]]', () => insertSnippet('[['));
+    mkTool('link-2', '双链', '插入双链 [[ ]]（弹出笔记选择列表）', () => {
+      composer.focus();
+      composer.insertText('[[');
+      composer.focus();
+      try { composer.el.dispatchEvent(new Event('input')); } catch { /* ignore */ }
+      this.editorValue = composer.getValue();
+    });
     mkTool('check-square', '待办', '插入待办事项 [ ]', () => insertSnippet('[ ] '));
     mkTool('quote', '引用', '插入引用 > ', () => insertSnippet('> '));
     mkTool('image', '图片', '插入图片（也可直接在输入框按 Ctrl/Cmd+V 粘贴，或把图片拖进来）', () => pickImageFilesIntoComposer());

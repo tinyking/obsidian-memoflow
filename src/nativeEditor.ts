@@ -1,5 +1,6 @@
 import { App, Component, editorLivePreviewField, TFile } from 'obsidian';
 import { bindImageSupport } from './attachments';
+import { attachLinkSuggest, type LinkSuggestController } from './ui/linkSuggest';
 
 /**
  * MemoFlow Composer — wraps Obsidian's own native CodeMirror MarkdownEditor.
@@ -22,6 +23,10 @@ export interface ComposerHandle {
   focus: () => void;
   /** Insert text at current cursor position (or selection start). */
   insertText: (text: string) => void;
+  /** Current cursor offset in plain text (0-based). */
+  getCursorOffset: () => number;
+  /** Replace text in [from, to) with insert and place cursor after it. */
+  replaceRange: (from: number, to: number, insert: string) => void;
   focusEditorEnd: () => void;
   destroy: () => void;
   isNative: boolean;
@@ -36,9 +41,14 @@ type NativeEditorInstance = {
   };
   owner?: Record<string, unknown>;
   cm?: {
-    state: { doc: { length: number }; field?: (f: unknown, defaultVal?: unknown) => unknown };
+    state: {
+      doc: { length: number; toString?: () => string };
+      selection?: { main: { head: number; anchor: number } };
+      field?: (f: unknown, defaultVal?: unknown) => unknown;
+    };
     dispatch: (tr: unknown) => void;
     posAtCoords?: (coords: { x: number; y: number }) => number | null;
+    coordsAtPos?: (pos: number) => { left: number; right: number; top: number; bottom: number } | null;
     focus?: () => void;
     dom?: HTMLElement;
     contentDOM?: HTMLElement;
@@ -355,6 +365,36 @@ export function mountComposer(
             handle.setValue(cur ? `${cur} ${text}` : text);
           }
         },
+        getCursorOffset: () => {
+          try {
+            const head = cm?.state?.selection?.main?.head;
+            if (typeof head === 'number') return head;
+          } catch { /* ignore */ }
+          return handle.getValue().length;
+        },
+        replaceRange: (from: number, to: number, insert: string) => {
+          const cur = handle.getValue();
+          const safeFrom = Math.max(0, Math.min(cur.length, from));
+          const safeTo = Math.max(safeFrom, Math.min(cur.length, to));
+          try {
+            if (cm && cm.dispatch) {
+              cm.dispatch({
+                changes: { from: safeFrom, to: safeTo, insert },
+                selection: { anchor: safeFrom + insert.length },
+              });
+              cm.contentDOM?.focus?.();
+            } else {
+              const next = cur.slice(0, safeFrom) + insert + cur.slice(safeTo);
+              instance?.set?.(next, false);
+              const head = safeFrom + insert.length;
+              cm?.dispatch?.({ selection: { anchor: head } });
+            }
+          } catch {
+            handle.setValue(cur.slice(0, safeFrom) + insert + cur.slice(safeTo));
+          }
+          syncPhPlaceholder();
+          opts.onChange?.(handle.getValue());
+        },
         destroy: () => {
           try {
             const cleanup = (wrap as unknown as { _mfCleanupKey?: () => void })._mfCleanupKey;
@@ -375,8 +415,11 @@ export function mountComposer(
           } catch { /* ignore */ }
           wrap.remove();
           staging.remove();
+          try { linkSuggest?.destroy(); } catch { /* ignore */ }
         },
       };
+      let linkSuggest: LinkSuggestController | null = null;
+      try { linkSuggest = attachLinkSuggest(app, handle); } catch { /* ignore */ }
       return handle;
     } catch (err) {
       console.warn('[MemoFlow] Native editor mount failed, falling back to textarea:', err);
@@ -436,10 +479,24 @@ export function mountComposer(
       try { ta.selectionStart = ta.selectionEnd = start + text.length; } catch { /* ignore */ }
       opts.onChange?.(ta.value);
     },
+    getCursorOffset: () => {
+      try { return ta.selectionStart ?? ta.value.length; } catch { return ta.value.length; }
+    },
+    replaceRange: (from: number, to: number, insert: string) => {
+      const safeFrom = Math.max(0, Math.min(ta.value.length, from));
+      const safeTo = Math.max(safeFrom, Math.min(ta.value.length, to));
+      ta.value = ta.value.slice(0, safeFrom) + insert + ta.value.slice(safeTo);
+      try { ta.selectionStart = ta.selectionEnd = safeFrom + insert.length; } catch { /* ignore */ }
+      ta.focus();
+      opts.onChange?.(ta.value);
+    },
     destroy: () => {
+      try { linkSuggest?.destroy(); } catch { /* ignore */ }
       ta.remove();
       previewBar.remove();
     },
   };
+  let linkSuggest: LinkSuggestController | null = null;
+  try { linkSuggest = attachLinkSuggest(app, handle); } catch { /* ignore */ }
   return handle;
 }

@@ -176,6 +176,7 @@ export function runCoreTests(rootDir: string) {
 export async function runHeatmapTests() {
   const { heatmapLevel } = await import('../src/ui/heatmap.ts');
   const { splitShareBody } = await import('../src/ui/shareCard.ts');
+  const { findWikiLinkQuery } = await import('../src/ui/linkSuggest.ts');
   assert.equal(heatmapLevel(0, 10), 0);
   assert.equal(heatmapLevel(1, 10), 1);
   assert.equal(heatmapLevel(2, 10), 2);
@@ -191,4 +192,9 @@ export async function runHeatmapTests() {
   assert.deepEqual(sp2.imageRefs, ['https://example.com/a.png']);
   assert.equal(sp2.bodyText, '看图 说明');
   console.log('  ✓ 分享卡片正确拆分内嵌图片引用与正文文本');
+  assert.deepEqual(findWikiLinkQuery('想法 [[Cla', 8), { start: 3, query: 'Cla' });
+  assert.deepEqual(findWikiLinkQuery('[[', 2), { start: 0, query: '' });
+  assert.equal(findWikiLinkQuery('[[已经闭合]] 后文', 9), null);
+  assert.equal(findWikiLinkQuery('普通文本没有括号', 8), null);
+  console.log('  ✓ 双链 [[ 补全触发位置与关键词解析正确');
 }

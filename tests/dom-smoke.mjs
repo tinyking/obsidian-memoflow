@@ -390,6 +390,7 @@ console.log('  ✓ 生产包本地 HTTP API（写入 + 查询）正常');
 await plugin.onunload();
 assert.equal(plugin.httpServer.isRunning, false);
 console.log('  ✓ 插件卸载清理完成（HTTP 服务器关闭、视图卸载）\n✅ 生产产物端到端冒烟测试全部通过');
+process.exit(0);
 
 function collectText(el) {
   const parts = [el.textContent || ''];
